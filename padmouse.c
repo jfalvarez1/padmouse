@@ -1,6 +1,6 @@
 /* padmouse: Switch 2 Pro Controller (USB) as a mouse.
-   Default: left stick = cursor, right stick = scroll, L = left click, R = right click,
-   left stick click = Ctrl+click, Capture = toggle mouse/controller mode.
+   Default: left stick = cursor, right stick = scroll, B = left click, A = right click,
+   R = middle click, left stick click = Ctrl+click, Capture = toggle mouse/controller mode.
    Settings and button mapping are read from padmouse.ini next to the exe.
    USB init byte sequences and report layout follow SDL's src/joystick/hidapi/SDL_hidapi_switch2.c (zlib license). */
 #define WIN32_LEAN_AND_MEAN
@@ -79,7 +79,8 @@ static const struct { const char *name; int code; } BUTTONS[] = {
 #define NBUTTONS ((int)(sizeof BUTTONS / sizeof BUTTONS[0]))
 
 static const struct { const char *button, *action; } DEFAULT_BINDS[] = {
-    {"L", "left_click"}, {"R", "right_click"}, {"LSTICK", "ctrl+left_click"}, {"CAPTURE", "toggle"},
+    {"B", "left_click"}, {"A", "right_click"}, {"R", "middle_click"},
+    {"LSTICK", "ctrl+left_click"}, {"CAPTURE", "toggle"},
 };
 
 static const struct { const char *name; DWORD down, up, data; } MOUSE_ACTIONS[] = {

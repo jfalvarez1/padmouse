@@ -8,8 +8,9 @@ access, nothing runs in the background except padmouse itself (about 40 KB).
 |---|---|
 | Left stick | Move the cursor |
 | Right stick | Scroll (up/down and left/right) |
-| L | Left click (hold to drag) |
-| R | Right click |
+| B | Left click (hold to drag) |
+| A | Right click |
+| R | Middle click (opens a link in a new tab, closes a tab) |
 | Left stick click | Ctrl+click (opens links in a new tab, or in terminals that need Ctrl+click) |
 | Capture | Switch between mouse mode and controller mode |
 
@@ -168,8 +169,9 @@ Each line is `button = action`:
 
 ```ini
 [buttons]
-L = left_click
-R = right_click
+B = left_click
+A = right_click
+R = middle_click
 LSTICK = ctrl+left_click
 CAPTURE = toggle
 ```
@@ -203,7 +205,7 @@ Combine keys with `+`: up to four keys plus one mouse button, for example `ctrl+
 `ctrl+shift+t` or `win+d`. Upper or lower case does not matter.
 
 **Holding:** while you hold the controller button, the keys and mouse button stay held, and they are
-let go in reverse order when you release it. So holding L drags, and holding a button set to `alt+tab`
+let go in reverse order when you release it. So holding B drags, and holding a button set to `alt+tab`
 keeps the app switcher open.
 
 **Stick clicks:** when `LSTICK` or `RSTICK` is mapped to something, that stick stops moving the cursor
@@ -214,17 +216,19 @@ keeps the app switcher open.
 ```ini
 ZL = mouse_back          ; browser back
 ZR = mouse_forward       ; browser forward
-A = enter
-B = esc
-RSTICK = middle_click    ; open link in new tab / close tab
+X = enter
+Y = esc
+L = ctrl+w               ; close tab
+RSTICK = ctrl+t          ; new tab
 MINUS = alt+tab
 PLUS = win
 UP = volume_up
 DOWN = volume_down
-Y = ctrl+t               ; new tab
-X = ctrl+w               ; close tab
 HOME = toggle            ; toggle with Home as well as Capture
 ```
+
+Prefer the clicks on the shoulder buttons? Replace the `B` and `A` lines with `L = left_click` and
+`R = right_click` (and move `middle_click` to another button, for example `ZR = middle_click`).
 
 Good buttons for `toggle` are ones games rarely use (Capture, C, Home), because in controller mode the
 game still sees that press too.

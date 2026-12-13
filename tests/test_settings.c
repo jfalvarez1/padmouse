@@ -70,10 +70,11 @@ static void test_missing_file(void)
     settings_load(&s, err, sizeof err);
     CHECK(err[0] == 0);
     CHECK(s.speed == DEF_SPEED && s.cursor_stick == 0 && s.scroll_stick == 1 && s.start_in_mouse_mode == 1);
-    CHECK(bound(&s, "L")->mouse == 1 && bound(&s, "R")->mouse == 2 && bound(&s, "CAPTURE")->toggle);
+    CHECK(bound(&s, "B")->mouse == 1 && bound(&s, "A")->mouse == 2 && bound(&s, "R")->mouse == 3);
+    CHECK(bound(&s, "CAPTURE")->toggle && !bound(&s, "L")->mouse && !bound(&s, "L")->nkeys);
     CHECK(bound(&s, "LSTICK")->mouse == 1 && bound(&s, "LSTICK")->nkeys == 1 &&
           bound(&s, "LSTICK")->keys[0] == VK_CONTROL);
-    CHECK(count_bound(&s) == 4);
+    CHECK(count_bound(&s) == 5);
 }
 
 static void test_shipped_file(const char *path)
@@ -91,9 +92,10 @@ static void test_shipped_file(const char *path)
     CHECK(err[0] == 0);
     CHECK(s.speed == 1600 && s.curve == 2.0 && s.deadzone == 0.12 && s.scroll_speed == 1200 && s.scroll_step == 30);
     CHECK(s.led_mouse == 0xf && s.led_controller == 0x1);
-    CHECK(bound(&s, "L")->mouse == 1 && bound(&s, "R")->mouse == 2 && bound(&s, "CAPTURE")->toggle);
+    CHECK(bound(&s, "B")->mouse == 1 && bound(&s, "A")->mouse == 2 && bound(&s, "R")->mouse == 3);
+    CHECK(bound(&s, "CAPTURE")->toggle && !bound(&s, "L")->mouse && !bound(&s, "L")->nkeys);
     CHECK(bound(&s, "LSTICK")->mouse == 1 && bound(&s, "LSTICK")->keys[0] == VK_CONTROL);
-    CHECK(count_bound(&s) == 4);
+    CHECK(count_bound(&s) == 5);
 }
 
 static void test_bad_file(void)
@@ -181,7 +183,7 @@ static void test_encodings(void)
     use_file(L"padmouse-test-utf8.ini");
     write_bytes(utf8bom, sizeof utf8bom - 1);
     settings_load(&s, err, sizeof err);
-    CHECK(err[0] == 0 && s.speed == 1234 && count_bound(&s) == 4);
+    CHECK(err[0] == 0 && s.speed == 1234 && count_bound(&s) == 5);
     DeleteFileW(g_ini);
 }
 

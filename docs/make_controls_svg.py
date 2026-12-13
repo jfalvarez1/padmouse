@@ -9,7 +9,7 @@ import os
 import sys
 from html import escape
 
-W, H = 1240, 1160
+W, H = 1240, 1080
 SANS = "Segoe UI, Helvetica, Arial, sans-serif"
 MONO = "Consolas, Menlo, monospace"
 
@@ -21,16 +21,21 @@ KIND = {  # fill, stroke, text colour
 }
 
 svg = []
-texts = []    # (x0, y0, x1, y1, owner) estimated text boxes
-shapes = {}   # name -> (x0, y0, x1, y1) button / label boxes
-leaders = []  # (name, [(x, y), ...])
+texts = []    # (x0, y0, x1, y1, owner) estimated text boxes, in page coordinates
+shapes = {}   # name -> (x0, y0, x1, y1) button / label boxes, in page coordinates
+leaders = []  # (name, [(x, y), ...]) as drawn inside the controller group
+
+# The controller section is drawn inside <g transform="translate(0, SECTION_DY)">. Everything recorded
+# for the checks is shifted by OFF so the checks work in page coordinates.
+SECTION_DY = -110
+OFF = 0
 
 
 def text_box(x, y, s, size, anchor="start", bold=False, mono=False):
     per = 0.62 if mono else (0.60 if bold else 0.56)
     w = len(s) * size * per
     x0 = x if anchor == "start" else x - w / 2 if anchor == "middle" else x - w
-    return (x0, y - size * 0.80, x0 + w, y + size * 0.25)
+    return (x0, y + OFF - size * 0.80, x0 + w, y + OFF + size * 0.25)
 
 
 def text(x, y, s, size=14, colour="#1f2328", anchor="start", bold=False, mono=False, owner=None):
@@ -45,13 +50,13 @@ def rect(x0, y0, x1, y1, fill, stroke, rx=8, sw=1.5, name=None):
     svg.append(f'<rect x="{x0}" y="{y0}" width="{x1 - x0}" height="{y1 - y0}" rx="{rx}" '
                f'fill="{fill}" stroke="{stroke}" stroke-width="{sw}"/>')
     if name:
-        shapes[name] = (x0, y0, x1, y1)
+        shapes[name] = (x0, y0 + OFF, x1, y1 + OFF)
 
 
 def circle(cx, cy, r, fill, stroke, name=None, sw=1.5):
     svg.append(f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="{fill}" stroke="{stroke}" stroke-width="{sw}"/>')
     if name:
-        shapes[name] = (cx - r, cy - r, cx + r, cy + r)
+        shapes[name] = (cx - r, cy - r + OFF, cx + r, cy + r + OFF)
 
 
 def button_colours(kind):
@@ -67,20 +72,26 @@ text(40, 82, "Mouse mode. In controller mode only Capture does anything; games s
      "#57606a")
 
 # ---- controller outline (generic) -------------------------------------------------------
+svg.append(f'<g transform="translate(0,{SECTION_DY})">')
+OFF = SECTION_DY
 svg.append('<path d="M 450 300 H 790 Q 840 300 850 350 L 880 530 Q 888 585 840 590 Q 805 592 785 555 '
            'L 755 500 H 485 L 455 555 Q 435 592 400 590 Q 352 585 360 530 L 390 350 Q 400 300 450 300 Z" '
            'fill="#f1f3f5" stroke="#4b5563" stroke-width="2"/>')
-BODY = (352, 300, 888, 592)
+BODY = (352, 300 + OFF, 888, 592 + OFF)
 
-# buttons: name -> kind
-b = {"ZL": "free", "L": "mouse", "ZR": "free", "R": "mouse", "LSTICK": "move", "RSTICK": "move",
-     "DPAD": "free", "FACE": "free", "MINUS": "free", "PLUS": "free", "CAPTURE": "mode", "HOME": "free",
-     "C": "free"}
+# buttons: name -> kind (the default mapping in padmouse.ini)
+b = {"ZL": "free", "L": "free", "ZR": "free", "R": "mouse", "LSTICK": "move", "RSTICK": "move",
+     "DPAD": "free", "A": "mouse", "B": "mouse", "X": "free", "Y": "free", "MINUS": "free", "PLUS": "free",
+     "CAPTURE": "mode", "HOME": "free", "C": "free"}
 
 f, s = button_colours(b["ZL"]); rect(435, 256, 525, 276, f, s, 8, name="ZL")
+text(480, 271, "ZL", 12, "#374151", "middle", bold=True, owner="ZL")
 f, s = button_colours(b["L"]); rect(425, 280, 540, 300, f, s, 8, name="L")
+text(482, 295, "L", 12, "#374151", "middle", bold=True, owner="L")
 f, s = button_colours(b["ZR"]); rect(715, 256, 805, 276, f, s, 8, name="ZR")
+text(760, 271, "ZR", 12, "#374151", "middle", bold=True, owner="ZR")
 f, s = button_colours(b["R"]); rect(700, 280, 815, 300, f, s, 8, name="R")
+text(757, 295, "R", 12, "#374151", "middle", bold=True, owner="R")
 f, s = button_colours(b["LSTICK"]); circle(480, 370, 34, f, s, "LSTICK", 2)
 circle(480, 370, 20, "#ffffff", s)
 f, s = button_colours(b["RSTICK"]); circle(705, 455, 32, f, s, "RSTICK", 2)
@@ -88,12 +99,11 @@ circle(705, 455, 19, "#ffffff", s)
 f, s = button_colours(b["DPAD"])
 svg.append(f'<path d="M 538 427 H 562 V 443 H 578 V 467 H 562 V 483 H 538 V 467 H 522 V 443 H 538 Z" '
            f'fill="{f}" stroke="{s}" stroke-width="1.5"/>')
-shapes["DPAD"] = (522, 427, 578, 483)
-f, s = button_colours(b["FACE"])
+shapes["DPAD"] = (522, 427 + OFF, 578, 483 + OFF)
 for letter, cx, cy in (("X", 770, 338), ("A", 802, 370), ("B", 770, 402), ("Y", 738, 370)):
-    circle(cx, cy, 14, f, s)
-    text(cx, cy + 5, letter, 13, "#374151", "middle", bold=True, owner="FACE")
-shapes["FACE"] = (724, 324, 816, 416)
+    f, s = button_colours(b[letter])
+    circle(cx, cy, 14, f, s, letter)
+    text(cx, cy + 5, letter, 13, "#374151", "middle", bold=True, owner=letter)
 f, s = button_colours(b["MINUS"]); circle(600, 340, 9, f, s, "MINUS")
 text(600, 345, "−", 13, "#374151", "middle", bold=True, owner="MINUS")
 f, s = button_colours(b["PLUS"]); circle(650, 340, 9, f, s, "PLUS")
@@ -120,31 +130,28 @@ def label(name, side, cy, title, lines, kind, route):
 
 
 FREE = ["free (not mapped)"]
-label("MINUS", "L", 150, "−  (minus)", FREE, "free", [(600, 331), (600, 150), (330, 150)])
-label("ZL", "L", 225, "ZL", FREE, "free", [(435, 266), (410, 266), (410, 225), (330, 225)])
-label("L", "L", 290, "L", ["Left click (hold to drag)"], "mouse", [(425, 290), (330, 290)])
 label("LSTICK", "L", 370, "Left stick", ["Move the cursor", "Press in: Ctrl+click"], "move",
       [(446, 370), (330, 370)])
-label("DPAD", "L", 455, "D-pad", FREE, "free", [(522, 455), (330, 455)])
 label("CAPTURE", "L", 540, "Capture", ["Toggle mouse / controller mode"], "mode",
       [(590, 388), (590, 540), (330, 540)])
 
-label("PLUS", "R", 150, "+  (plus)", FREE, "free", [(650, 331), (650, 150), (910, 150)])
-label("ZR", "R", 225, "ZR", FREE, "free", [(805, 266), (830, 266), (830, 225), (910, 225)])
-label("R", "R", 290, "R", ["Right click"], "mouse", [(815, 290), (910, 290)])
-label("FACE", "R", 370, "A   B   X   Y", FREE, "free", [(816, 370), (910, 370)])
-label("RSTICK", "R", 455, "Right stick", ["Scroll up / down", "Scroll left / right"], "move",
-      [(737, 455), (910, 455)])
-label("HOME", "R", 540, "Home", FREE, "free", [(660, 389), (660, 540), (910, 540)])
-label("C", "R", 610, "C", FREE, "free", [(625, 413), (625, 610), (910, 610)])
+label("R", "R", 290, "R", ["Middle click"], "mouse", [(815, 290), (910, 290)])
+label("A", "R", 370, "A", ["Right click"], "mouse", [(816, 370), (910, 370)])
+label("B", "R", 440, "B", ["Left click (hold to drag)"], "mouse", [(770, 416), (770, 440), (910, 440)])
+label("RSTICK", "R", 525, "Right stick", ["Scroll up / down", "Scroll left / right"], "move",
+      [(737, 455), (895, 455), (895, 525), (910, 525)])
+label("HOME", "R", 610, "Home", FREE, "free", [(660, 389), (660, 610), (910, 610)])
 
 for name, pts in leaders:
     d = " ".join(f"{x},{y}" for x, y in pts)
     svg.append(f'<polyline points="{d}" fill="none" stroke="#57606a" stroke-width="1.5"/>')
     svg.append(f'<circle cx="{pts[0][0]}" cy="{pts[0][1]}" r="3" fill="#57606a"/>')
+svg.append("</g>")
+leaders = [(name, [(x, y + OFF) for x, y in pts]) for name, pts in leaders]
+OFF = 0
 
 # ---- legend -----------------------------------------------------------------------------
-ly = 690
+ly = 580
 lx = 40
 for kind, words in (("mouse", "Mouse button"), ("move", "Cursor / scroll"), ("mode", "Mode toggle"),
                     ("free", "Free: does nothing until you map it")):
@@ -152,10 +159,11 @@ for kind, words in (("mouse", "Mouse button"), ("move", "Cursor / scroll"), ("mo
     rect(lx, ly - 13, lx + 18, ly + 5, fill, stroke, 4)
     text(lx + 26, ly, words, 14)
     lx += 26 + int(len(words) * 14 * 0.56) + 34
-text(40, ly + 30, "Back buttons GL and GR: free. A dot marks the button a line belongs to.", 14, "#57606a")
+text(40, ly + 30, "Gray buttons are free: ZL, L, ZR, X, Y, D-pad, −, +, C, Home, and the back buttons GL and GR. "
+     "A dot marks the button a line belongs to.", 14, "#57606a")
 
 # ---- how to change ----------------------------------------------------------------------
-cy0 = 750
+cy0 = 640
 rect(30, cy0, W - 30, H - 30, "#f6f8fa", "#d0d7de", 12, name="callout")
 text(54, cy0 + 36, "How to change it", 19, bold=True, owner="callout")
 text(54, cy0 + 64, "Right-click the padmouse tray icon → Edit settings. Change padmouse.ini, save, and padmouse", 15,
@@ -163,8 +171,9 @@ text(54, cy0 + 64, "Right-click the padmouse tray icon → Edit settings. Change
 text(54, cy0 + 86, "picks it up within a second. Each line is  button = action.", 15, owner="callout")
 code = [
     "[buttons]",
-    "L = left_click",
-    "R = right_click",
+    "B = left_click",
+    "A = right_click",
+    "R = middle_click",
     "LSTICK = ctrl+left_click",
     "CAPTURE = toggle",
     "ZR = mouse_forward    ; add a line to map a free button",

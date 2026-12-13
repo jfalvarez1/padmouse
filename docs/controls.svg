@@ -1,12 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 1160" width="1240" height="1160" role="img" aria-label="padmouse default controls">
-<rect x="0" y="0" width="1240" height="1160" rx="16" fill="#ffffff" stroke="#d0d7de"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 1080" width="1240" height="1080" role="img" aria-label="padmouse default controls">
+<rect x="0" y="0" width="1240" height="1080" rx="16" fill="#ffffff" stroke="#d0d7de"/>
 <text x="40.0" y="52.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="26" font-weight="600" fill="#1f2328" text-anchor="start" xml:space="preserve">padmouse: default controls</text>
 <text x="40.0" y="82.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" fill="#57606a" text-anchor="start" xml:space="preserve">Mouse mode. In controller mode only Capture does anything; games see the controller as usual.</text>
+<g transform="translate(0,-110)">
 <path d="M 450 300 H 790 Q 840 300 850 350 L 880 530 Q 888 585 840 590 Q 805 592 785 555 L 755 500 H 485 L 455 555 Q 435 592 400 590 Q 352 585 360 530 L 390 350 Q 400 300 450 300 Z" fill="#f1f3f5" stroke="#4b5563" stroke-width="2"/>
 <rect x="435" y="256" width="90" height="20" rx="8" fill="#d9dce1" stroke="#4b5563" stroke-width="1.5"/>
-<rect x="425" y="280" width="115" height="20" rx="8" fill="#e3f4e8" stroke="#2f9e57" stroke-width="1.5"/>
+<text x="480.0" y="271.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#374151" text-anchor="middle" xml:space="preserve">ZL</text>
+<rect x="425" y="280" width="115" height="20" rx="8" fill="#d9dce1" stroke="#4b5563" stroke-width="1.5"/>
+<text x="482.0" y="295.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#374151" text-anchor="middle" xml:space="preserve">L</text>
 <rect x="715" y="256" width="90" height="20" rx="8" fill="#d9dce1" stroke="#4b5563" stroke-width="1.5"/>
+<text x="760.0" y="271.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#374151" text-anchor="middle" xml:space="preserve">ZR</text>
 <rect x="700" y="280" width="115" height="20" rx="8" fill="#e3f4e8" stroke="#2f9e57" stroke-width="1.5"/>
+<text x="757.0" y="295.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#374151" text-anchor="middle" xml:space="preserve">R</text>
 <circle cx="480" cy="370" r="34" fill="#ece6fb" stroke="#7c5cd6" stroke-width="2"/>
 <circle cx="480" cy="370" r="20" fill="#ffffff" stroke="#7c5cd6" stroke-width="1.5"/>
 <circle cx="705" cy="455" r="32" fill="#ece6fb" stroke="#7c5cd6" stroke-width="2"/>
@@ -14,9 +19,9 @@
 <path d="M 538 427 H 562 V 443 H 578 V 467 H 562 V 483 H 538 V 467 H 522 V 443 H 538 Z" fill="#d9dce1" stroke="#4b5563" stroke-width="1.5"/>
 <circle cx="770" cy="338" r="14" fill="#d9dce1" stroke="#4b5563" stroke-width="1.5"/>
 <text x="770.0" y="343.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#374151" text-anchor="middle" xml:space="preserve">X</text>
-<circle cx="802" cy="370" r="14" fill="#d9dce1" stroke="#4b5563" stroke-width="1.5"/>
+<circle cx="802" cy="370" r="14" fill="#e3f4e8" stroke="#2f9e57" stroke-width="1.5"/>
 <text x="802.0" y="375.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#374151" text-anchor="middle" xml:space="preserve">A</text>
-<circle cx="770" cy="402" r="14" fill="#d9dce1" stroke="#4b5563" stroke-width="1.5"/>
+<circle cx="770" cy="402" r="14" fill="#e3f4e8" stroke="#2f9e57" stroke-width="1.5"/>
 <text x="770.0" y="407.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#374151" text-anchor="middle" xml:space="preserve">B</text>
 <circle cx="738" cy="370" r="14" fill="#d9dce1" stroke="#4b5563" stroke-width="1.5"/>
 <text x="738.0" y="375.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#374151" text-anchor="middle" xml:space="preserve">Y</text>
@@ -28,104 +33,76 @@
 <circle cx="660" cy="380" r="9" fill="#d9dce1" stroke="#4b5563" stroke-width="1.5"/>
 <circle cx="625" cy="405" r="8" fill="#d9dce1" stroke="#4b5563" stroke-width="1.5"/>
 <text x="625.0" y="409.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="600" fill="#374151" text-anchor="middle" xml:space="preserve">C</text>
-<rect x="40" y="127.0" width="290" height="46.0" rx="10" fill="#f3f4f6" stroke="#9aa1ab" stroke-width="1.5"/>
-<text x="54.0" y="149.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#6b7280" text-anchor="start" xml:space="preserve">−  (minus)</text>
-<text x="54.0" y="169.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#6b7280" text-anchor="start" xml:space="preserve">free (not mapped)</text>
-<rect x="40" y="202.0" width="290" height="46.0" rx="10" fill="#f3f4f6" stroke="#9aa1ab" stroke-width="1.5"/>
-<text x="54.0" y="224.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#6b7280" text-anchor="start" xml:space="preserve">ZL</text>
-<text x="54.0" y="244.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#6b7280" text-anchor="start" xml:space="preserve">free (not mapped)</text>
-<rect x="40" y="267.0" width="290" height="46.0" rx="10" fill="#e3f4e8" stroke="#2f9e57" stroke-width="1.5"/>
-<text x="54.0" y="289.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#14532d" text-anchor="start" xml:space="preserve">L</text>
-<text x="54.0" y="309.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#14532d" text-anchor="start" xml:space="preserve">Left click (hold to drag)</text>
 <rect x="40" y="337.0" width="290" height="66.0" rx="10" fill="#ece6fb" stroke="#7c5cd6" stroke-width="1.5"/>
 <text x="54.0" y="359.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#3b2a7a" text-anchor="start" xml:space="preserve">Left stick</text>
 <text x="54.0" y="379.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#3b2a7a" text-anchor="start" xml:space="preserve">Move the cursor</text>
 <text x="54.0" y="399.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#3b2a7a" text-anchor="start" xml:space="preserve">Press in: Ctrl+click</text>
-<rect x="40" y="432.0" width="290" height="46.0" rx="10" fill="#f3f4f6" stroke="#9aa1ab" stroke-width="1.5"/>
-<text x="54.0" y="454.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#6b7280" text-anchor="start" xml:space="preserve">D-pad</text>
-<text x="54.0" y="474.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#6b7280" text-anchor="start" xml:space="preserve">free (not mapped)</text>
 <rect x="40" y="517.0" width="290" height="46.0" rx="10" fill="#e3edff" stroke="#3b6fd8" stroke-width="1.5"/>
 <text x="54.0" y="539.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#1e3a8a" text-anchor="start" xml:space="preserve">Capture</text>
 <text x="54.0" y="559.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1e3a8a" text-anchor="start" xml:space="preserve">Toggle mouse / controller mode</text>
-<rect x="910" y="127.0" width="290" height="46.0" rx="10" fill="#f3f4f6" stroke="#9aa1ab" stroke-width="1.5"/>
-<text x="924.0" y="149.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#6b7280" text-anchor="start" xml:space="preserve">+  (plus)</text>
-<text x="924.0" y="169.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#6b7280" text-anchor="start" xml:space="preserve">free (not mapped)</text>
-<rect x="910" y="202.0" width="290" height="46.0" rx="10" fill="#f3f4f6" stroke="#9aa1ab" stroke-width="1.5"/>
-<text x="924.0" y="224.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#6b7280" text-anchor="start" xml:space="preserve">ZR</text>
-<text x="924.0" y="244.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#6b7280" text-anchor="start" xml:space="preserve">free (not mapped)</text>
 <rect x="910" y="267.0" width="290" height="46.0" rx="10" fill="#e3f4e8" stroke="#2f9e57" stroke-width="1.5"/>
 <text x="924.0" y="289.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#14532d" text-anchor="start" xml:space="preserve">R</text>
-<text x="924.0" y="309.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#14532d" text-anchor="start" xml:space="preserve">Right click</text>
-<rect x="910" y="347.0" width="290" height="46.0" rx="10" fill="#f3f4f6" stroke="#9aa1ab" stroke-width="1.5"/>
-<text x="924.0" y="369.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#6b7280" text-anchor="start" xml:space="preserve">A   B   X   Y</text>
-<text x="924.0" y="389.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#6b7280" text-anchor="start" xml:space="preserve">free (not mapped)</text>
-<rect x="910" y="422.0" width="290" height="66.0" rx="10" fill="#ece6fb" stroke="#7c5cd6" stroke-width="1.5"/>
-<text x="924.0" y="444.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#3b2a7a" text-anchor="start" xml:space="preserve">Right stick</text>
-<text x="924.0" y="464.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#3b2a7a" text-anchor="start" xml:space="preserve">Scroll up / down</text>
-<text x="924.0" y="484.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#3b2a7a" text-anchor="start" xml:space="preserve">Scroll left / right</text>
-<rect x="910" y="517.0" width="290" height="46.0" rx="10" fill="#f3f4f6" stroke="#9aa1ab" stroke-width="1.5"/>
-<text x="924.0" y="539.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#6b7280" text-anchor="start" xml:space="preserve">Home</text>
-<text x="924.0" y="559.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#6b7280" text-anchor="start" xml:space="preserve">free (not mapped)</text>
+<text x="924.0" y="309.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#14532d" text-anchor="start" xml:space="preserve">Middle click</text>
+<rect x="910" y="347.0" width="290" height="46.0" rx="10" fill="#e3f4e8" stroke="#2f9e57" stroke-width="1.5"/>
+<text x="924.0" y="369.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#14532d" text-anchor="start" xml:space="preserve">A</text>
+<text x="924.0" y="389.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#14532d" text-anchor="start" xml:space="preserve">Right click</text>
+<rect x="910" y="417.0" width="290" height="46.0" rx="10" fill="#e3f4e8" stroke="#2f9e57" stroke-width="1.5"/>
+<text x="924.0" y="439.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#14532d" text-anchor="start" xml:space="preserve">B</text>
+<text x="924.0" y="459.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#14532d" text-anchor="start" xml:space="preserve">Left click (hold to drag)</text>
+<rect x="910" y="492.0" width="290" height="66.0" rx="10" fill="#ece6fb" stroke="#7c5cd6" stroke-width="1.5"/>
+<text x="924.0" y="514.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#3b2a7a" text-anchor="start" xml:space="preserve">Right stick</text>
+<text x="924.0" y="534.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#3b2a7a" text-anchor="start" xml:space="preserve">Scroll up / down</text>
+<text x="924.0" y="554.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#3b2a7a" text-anchor="start" xml:space="preserve">Scroll left / right</text>
 <rect x="910" y="587.0" width="290" height="46.0" rx="10" fill="#f3f4f6" stroke="#9aa1ab" stroke-width="1.5"/>
-<text x="924.0" y="609.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#6b7280" text-anchor="start" xml:space="preserve">C</text>
+<text x="924.0" y="609.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#6b7280" text-anchor="start" xml:space="preserve">Home</text>
 <text x="924.0" y="629.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#6b7280" text-anchor="start" xml:space="preserve">free (not mapped)</text>
-<polyline points="600,331 600,150 330,150" fill="none" stroke="#57606a" stroke-width="1.5"/>
-<circle cx="600" cy="331" r="3" fill="#57606a"/>
-<polyline points="435,266 410,266 410,225 330,225" fill="none" stroke="#57606a" stroke-width="1.5"/>
-<circle cx="435" cy="266" r="3" fill="#57606a"/>
-<polyline points="425,290 330,290" fill="none" stroke="#57606a" stroke-width="1.5"/>
-<circle cx="425" cy="290" r="3" fill="#57606a"/>
 <polyline points="446,370 330,370" fill="none" stroke="#57606a" stroke-width="1.5"/>
 <circle cx="446" cy="370" r="3" fill="#57606a"/>
-<polyline points="522,455 330,455" fill="none" stroke="#57606a" stroke-width="1.5"/>
-<circle cx="522" cy="455" r="3" fill="#57606a"/>
 <polyline points="590,388 590,540 330,540" fill="none" stroke="#57606a" stroke-width="1.5"/>
 <circle cx="590" cy="388" r="3" fill="#57606a"/>
-<polyline points="650,331 650,150 910,150" fill="none" stroke="#57606a" stroke-width="1.5"/>
-<circle cx="650" cy="331" r="3" fill="#57606a"/>
-<polyline points="805,266 830,266 830,225 910,225" fill="none" stroke="#57606a" stroke-width="1.5"/>
-<circle cx="805" cy="266" r="3" fill="#57606a"/>
 <polyline points="815,290 910,290" fill="none" stroke="#57606a" stroke-width="1.5"/>
 <circle cx="815" cy="290" r="3" fill="#57606a"/>
 <polyline points="816,370 910,370" fill="none" stroke="#57606a" stroke-width="1.5"/>
 <circle cx="816" cy="370" r="3" fill="#57606a"/>
-<polyline points="737,455 910,455" fill="none" stroke="#57606a" stroke-width="1.5"/>
+<polyline points="770,416 770,440 910,440" fill="none" stroke="#57606a" stroke-width="1.5"/>
+<circle cx="770" cy="416" r="3" fill="#57606a"/>
+<polyline points="737,455 895,455 895,525 910,525" fill="none" stroke="#57606a" stroke-width="1.5"/>
 <circle cx="737" cy="455" r="3" fill="#57606a"/>
-<polyline points="660,389 660,540 910,540" fill="none" stroke="#57606a" stroke-width="1.5"/>
+<polyline points="660,389 660,610 910,610" fill="none" stroke="#57606a" stroke-width="1.5"/>
 <circle cx="660" cy="389" r="3" fill="#57606a"/>
-<polyline points="625,413 625,610 910,610" fill="none" stroke="#57606a" stroke-width="1.5"/>
-<circle cx="625" cy="413" r="3" fill="#57606a"/>
-<rect x="40" y="677" width="18" height="18" rx="4" fill="#e3f4e8" stroke="#2f9e57" stroke-width="1.5"/>
-<text x="66.0" y="690.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" text-anchor="start" xml:space="preserve">Mouse button</text>
-<rect x="194" y="677" width="18" height="18" rx="4" fill="#ece6fb" stroke="#7c5cd6" stroke-width="1.5"/>
-<text x="220.0" y="690.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" text-anchor="start" xml:space="preserve">Cursor / scroll</text>
-<rect x="371" y="677" width="18" height="18" rx="4" fill="#e3edff" stroke="#3b6fd8" stroke-width="1.5"/>
-<text x="397.0" y="690.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" text-anchor="start" xml:space="preserve">Mode toggle</text>
-<rect x="517" y="677" width="18" height="18" rx="4" fill="#f3f4f6" stroke="#9aa1ab" stroke-width="1.5"/>
-<text x="543.0" y="690.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" text-anchor="start" xml:space="preserve">Free: does nothing until you map it</text>
-<text x="40.0" y="720.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#57606a" text-anchor="start" xml:space="preserve">Back buttons GL and GR: free. A dot marks the button a line belongs to.</text>
-<rect x="30" y="750" width="1180" height="380" rx="12" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1.5"/>
-<text x="54.0" y="786.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="19" font-weight="600" fill="#1f2328" text-anchor="start" xml:space="preserve">How to change it</text>
-<text x="54.0" y="814.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328" text-anchor="start" xml:space="preserve">Right-click the padmouse tray icon → Edit settings. Change padmouse.ini, save, and padmouse</text>
-<text x="54.0" y="836.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328" text-anchor="start" xml:space="preserve">picks it up within a second. Each line is  button = action.</text>
-<rect x="54" y="854" width="586" height="252" rx="8" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5"/>
-<text x="70.0" y="880.0" font-family="Consolas, Menlo, monospace" font-size="14" fill="#1f2328" text-anchor="start" xml:space="preserve">[buttons]</text>
-<text x="70.0" y="902.0" font-family="Consolas, Menlo, monospace" font-size="14" fill="#1f2328" text-anchor="start" xml:space="preserve">L = left_click</text>
-<text x="70.0" y="924.0" font-family="Consolas, Menlo, monospace" font-size="14" fill="#1f2328" text-anchor="start" xml:space="preserve">R = right_click</text>
-<text x="70.0" y="946.0" font-family="Consolas, Menlo, monospace" font-size="14" fill="#1f2328" text-anchor="start" xml:space="preserve">LSTICK = ctrl+left_click</text>
-<text x="70.0" y="968.0" font-family="Consolas, Menlo, monospace" font-size="14" fill="#1f2328" text-anchor="start" xml:space="preserve">CAPTURE = toggle</text>
-<text x="70.0" y="990.0" font-family="Consolas, Menlo, monospace" font-size="14" fill="#1f2328" text-anchor="start" xml:space="preserve">ZR = mouse_forward    ; add a line to map a free button</text>
-<text x="70.0" y="1034.0" font-family="Consolas, Menlo, monospace" font-size="14" fill="#1f2328" text-anchor="start" xml:space="preserve">[sticks]</text>
-<text x="70.0" y="1056.0" font-family="Consolas, Menlo, monospace" font-size="14" fill="#1f2328" text-anchor="start" xml:space="preserve">cursor = left         ; left, right or none</text>
-<text x="70.0" y="1078.0" font-family="Consolas, Menlo, monospace" font-size="14" fill="#1f2328" text-anchor="start" xml:space="preserve">scroll = right</text>
-<text x="664.0" y="880.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#1f2328" text-anchor="start" xml:space="preserve">Actions you can use</text>
-<text x="664.0" y="902.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" text-anchor="start" xml:space="preserve">left_click  right_click  middle_click</text>
-<text x="664.0" y="924.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" text-anchor="start" xml:space="preserve">mouse_back  mouse_forward  toggle</text>
-<text x="664.0" y="946.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" text-anchor="start" xml:space="preserve">keys a-z, 0-9, f1-f24, enter, esc, tab,</text>
-<text x="664.0" y="968.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" text-anchor="start" xml:space="preserve">space, arrows, volume_up, play_pause ...</text>
-<text x="664.0" y="990.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" text-anchor="start" xml:space="preserve">combos with +:  ctrl+t   alt+tab</text>
-<text x="664.0" y="1034.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" text-anchor="start" xml:space="preserve">Buttons: A B X Y L R ZL ZR PLUS MINUS</text>
-<text x="664.0" y="1056.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" text-anchor="start" xml:space="preserve">HOME CAPTURE C GL GR LSTICK RSTICK</text>
-<text x="664.0" y="1078.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" text-anchor="start" xml:space="preserve">UP DOWN LEFT RIGHT</text>
-<text x="664.0" y="1100.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" text-anchor="start" xml:space="preserve">Full list: README, section Configuration.</text>
+</g>
+<rect x="40" y="567" width="18" height="18" rx="4" fill="#e3f4e8" stroke="#2f9e57" stroke-width="1.5"/>
+<text x="66.0" y="580.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" text-anchor="start" xml:space="preserve">Mouse button</text>
+<rect x="194" y="567" width="18" height="18" rx="4" fill="#ece6fb" stroke="#7c5cd6" stroke-width="1.5"/>
+<text x="220.0" y="580.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" text-anchor="start" xml:space="preserve">Cursor / scroll</text>
+<rect x="371" y="567" width="18" height="18" rx="4" fill="#e3edff" stroke="#3b6fd8" stroke-width="1.5"/>
+<text x="397.0" y="580.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" text-anchor="start" xml:space="preserve">Mode toggle</text>
+<rect x="517" y="567" width="18" height="18" rx="4" fill="#f3f4f6" stroke="#9aa1ab" stroke-width="1.5"/>
+<text x="543.0" y="580.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" text-anchor="start" xml:space="preserve">Free: does nothing until you map it</text>
+<text x="40.0" y="610.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#57606a" text-anchor="start" xml:space="preserve">Gray buttons are free: ZL, L, ZR, X, Y, D-pad, −, +, C, Home, and the back buttons GL and GR. A dot marks the button a line belongs to.</text>
+<rect x="30" y="640" width="1180" height="410" rx="12" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1.5"/>
+<text x="54.0" y="676.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="19" font-weight="600" fill="#1f2328" text-anchor="start" xml:space="preserve">How to change it</text>
+<text x="54.0" y="704.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328" text-anchor="start" xml:space="preserve">Right-click the padmouse tray icon → Edit settings. Change padmouse.ini, save, and padmouse</text>
+<text x="54.0" y="726.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328" text-anchor="start" xml:space="preserve">picks it up within a second. Each line is  button = action.</text>
+<rect x="54" y="744" width="586" height="282" rx="8" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5"/>
+<text x="70.0" y="770.0" font-family="Consolas, Menlo, monospace" font-size="14" fill="#1f2328" text-anchor="start" xml:space="preserve">[buttons]</text>
+<text x="70.0" y="792.0" font-family="Consolas, Menlo, monospace" font-size="14" fill="#1f2328" text-anchor="start" xml:space="preserve">B = left_click</text>
+<text x="70.0" y="814.0" font-family="Consolas, Menlo, monospace" font-size="14" fill="#1f2328" text-anchor="start" xml:space="preserve">A = right_click</text>
+<text x="70.0" y="836.0" font-family="Consolas, Menlo, monospace" font-size="14" fill="#1f2328" text-anchor="start" xml:space="preserve">R = middle_click</text>
+<text x="70.0" y="858.0" font-family="Consolas, Menlo, monospace" font-size="14" fill="#1f2328" text-anchor="start" xml:space="preserve">LSTICK = ctrl+left_click</text>
+<text x="70.0" y="880.0" font-family="Consolas, Menlo, monospace" font-size="14" fill="#1f2328" text-anchor="start" xml:space="preserve">CAPTURE = toggle</text>
+<text x="70.0" y="902.0" font-family="Consolas, Menlo, monospace" font-size="14" fill="#1f2328" text-anchor="start" xml:space="preserve">ZR = mouse_forward    ; add a line to map a free button</text>
+<text x="70.0" y="946.0" font-family="Consolas, Menlo, monospace" font-size="14" fill="#1f2328" text-anchor="start" xml:space="preserve">[sticks]</text>
+<text x="70.0" y="968.0" font-family="Consolas, Menlo, monospace" font-size="14" fill="#1f2328" text-anchor="start" xml:space="preserve">cursor = left         ; left, right or none</text>
+<text x="70.0" y="990.0" font-family="Consolas, Menlo, monospace" font-size="14" fill="#1f2328" text-anchor="start" xml:space="preserve">scroll = right</text>
+<text x="664.0" y="770.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#1f2328" text-anchor="start" xml:space="preserve">Actions you can use</text>
+<text x="664.0" y="792.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" text-anchor="start" xml:space="preserve">left_click  right_click  middle_click</text>
+<text x="664.0" y="814.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" text-anchor="start" xml:space="preserve">mouse_back  mouse_forward  toggle</text>
+<text x="664.0" y="836.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" text-anchor="start" xml:space="preserve">keys a-z, 0-9, f1-f24, enter, esc, tab,</text>
+<text x="664.0" y="858.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" text-anchor="start" xml:space="preserve">space, arrows, volume_up, play_pause ...</text>
+<text x="664.0" y="880.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" text-anchor="start" xml:space="preserve">combos with +:  ctrl+t   alt+tab</text>
+<text x="664.0" y="924.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" text-anchor="start" xml:space="preserve">Buttons: A B X Y L R ZL ZR PLUS MINUS</text>
+<text x="664.0" y="946.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" text-anchor="start" xml:space="preserve">HOME CAPTURE C GL GR LSTICK RSTICK</text>
+<text x="664.0" y="968.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" text-anchor="start" xml:space="preserve">UP DOWN LEFT RIGHT</text>
+<text x="664.0" y="990.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" text-anchor="start" xml:space="preserve">Full list: README, section Configuration.</text>
 </svg>
