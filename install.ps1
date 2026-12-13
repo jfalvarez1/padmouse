@@ -35,6 +35,16 @@ try {
     New-Item -ItemType Directory -Force -Path $dir | Out-Null
     Copy-Item -LiteralPath $source -Destination $exe -Force
 
+    $iniSource = Join-Path $PSScriptRoot 'padmouse.ini'
+    $iniTarget = Join-Path $dir 'padmouse.ini'
+    if (Test-Path -LiteralPath $iniTarget) {
+        Write-Host "Kept your existing settings: $iniTarget"
+    } elseif (Test-Path -LiteralPath $iniSource) {
+        Copy-Item -LiteralPath $iniSource -Destination $iniTarget
+    } else {
+        Write-Host 'padmouse.ini not found next to install.ps1; padmouse will use its built-in defaults.'
+    }
+
     $user = (Get-CimInstance Win32_ComputerSystem).UserName
     if (-not $user) { $user = [Security.Principal.WindowsIdentity]::GetCurrent().Name }
 

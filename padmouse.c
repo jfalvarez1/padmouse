@@ -1,6 +1,7 @@
 /* padmouse: Switch 2 Pro Controller (USB) as a mouse.
-   Left stick = cursor, right stick = scroll, L = left click, R = right click,
-   Capture = toggle mouse/controller mode.
+   Default: left stick = cursor, right stick = scroll, L = left click, R = right click,
+   left stick click = Ctrl+click, Capture = toggle mouse/controller mode.
+   Settings and button mapping are read from padmouse.ini next to the exe.
    USB init byte sequences and report layout follow SDL's src/joystick/hidapi/SDL_hidapi_switch2.c (zlib license). */
 #define WIN32_LEAN_AND_MEAN
 #ifndef _WIN32_WINNT
@@ -18,19 +19,19 @@
 #include <winusb.h>
 #include <hidsdi.h>
 #include <math.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <wchar.h>
 
-#define MAX_SPEED   1600.0  /* cursor pixels per second at full tilt */
-#define CURVE       2.0     /* 1 = linear, higher = finer control near center */
-#define DEADZONE    0.12    /* fraction of stick travel ignored around center */
-#define SCROLL_SPEED 1200.0 /* wheel units per second at full tilt (120 = one notch) */
-#define SCROLL_STEP  30     /* smallest wheel delta sent at once */
-#define START_IN_MOUSE_MODE 1
-
-#define LED_CONTROLLER 0x01 /* player LED pattern in controller mode */
-#define LED_MOUSE      0x0f /* all four LEDs in mouse mode */
+/* Defaults, used when padmouse.ini is missing or leaves a setting out. */
+#define DEF_SPEED          1600.0 /* cursor pixels per second at full tilt */
+#define DEF_CURVE          2.0    /* 1 = linear, higher = finer control near center */
+#define DEF_DEADZONE       0.12   /* fraction of stick travel ignored around center */
+#define DEF_SCROLL_SPEED   1200.0 /* wheel units per second at full tilt (120 = one notch) */
+#define DEF_SCROLL_STEP    30     /* smallest wheel delta sent at once */
+#define DEF_LED_MOUSE      0x0f   /* all four LEDs in mouse mode */
+#define DEF_LED_CONTROLLER 0x01   /* one LED in controller mode */
 
 /* Button = (report byte << 8) | bit, per SDL's HandleSwitchProState.
    Face buttons are named from SDL's positions (bottom = B, right = A, left = Y, top = X). */
@@ -56,25 +57,83 @@
 #define BTN_GL      0x0508
 #define BTN_C       0x0510
 
-#define CLICK_LEFT  BTN_L
-#define CLICK_RIGHT BTN_R
-#define TOGGLE_MODE BTN_CAPTURE
-
 #define REPORT_PRO   0x09
 #define TASK_NAME    L"padmouse"
 
 #define WM_TRAY  (WM_APP + 1)
 #define WM_MODE  (WM_APP + 2)
 #define ID_EXIT  1
+#define ID_EDIT  2
+#define TIMER_INI 1
+
+static const struct { const char *name; int code; } BUTTONS[] = {
+    {"A", BTN_A}, {"B", BTN_B}, {"X", BTN_X}, {"Y", BTN_Y},
+    {"L", BTN_L}, {"R", BTN_R}, {"ZL", BTN_ZL}, {"ZR", BTN_ZR},
+    {"PLUS", BTN_PLUS}, {"MINUS", BTN_MINUS}, {"HOME", BTN_HOME}, {"CAPTURE", BTN_CAPTURE},
+    {"C", BTN_C}, {"GL", BTN_GL}, {"GR", BTN_GR}, {"LSTICK", BTN_LSTICK}, {"RSTICK", BTN_RSTICK},
+    {"UP", BTN_UP}, {"DOWN", BTN_DOWN}, {"LEFT", BTN_LEFT}, {"RIGHT", BTN_RIGHT},
+};
+#define NBUTTONS ((int)(sizeof BUTTONS / sizeof BUTTONS[0]))
+
+static const struct { const char *button, *action; } DEFAULT_BINDS[] = {
+    {"L", "left_click"}, {"R", "right_click"}, {"LSTICK", "ctrl+left_click"}, {"CAPTURE", "toggle"},
+};
+
+static const struct { const char *name; DWORD down, up, data; } MOUSE_ACTIONS[] = {
+    {"", 0, 0, 0},
+    {"left_click", MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, 0},
+    {"right_click", MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP, 0},
+    {"middle_click", MOUSEEVENTF_MIDDLEDOWN, MOUSEEVENTF_MIDDLEUP, 0},
+    {"mouse_back", MOUSEEVENTF_XDOWN, MOUSEEVENTF_XUP, XBUTTON1},
+    {"mouse_forward", MOUSEEVENTF_XDOWN, MOUSEEVENTF_XUP, XBUTTON2},
+};
+#define NMOUSE ((int)(sizeof MOUSE_ACTIONS / sizeof MOUSE_ACTIONS[0]))
+
+static const struct { const char *name; WORD vk; } KEYS[] = {
+    {"ctrl", VK_CONTROL}, {"shift", VK_SHIFT}, {"alt", VK_MENU}, {"win", VK_LWIN},
+    {"enter", VK_RETURN}, {"esc", VK_ESCAPE}, {"escape", VK_ESCAPE}, {"tab", VK_TAB},
+    {"space", VK_SPACE}, {"backspace", VK_BACK}, {"delete", VK_DELETE}, {"insert", VK_INSERT},
+    {"home", VK_HOME}, {"end", VK_END}, {"pageup", VK_PRIOR}, {"pagedown", VK_NEXT},
+    {"up", VK_UP}, {"down", VK_DOWN}, {"left", VK_LEFT}, {"right", VK_RIGHT},
+    {"printscreen", VK_SNAPSHOT}, {"menu", VK_APPS},
+    {"volume_up", VK_VOLUME_UP}, {"volume_down", VK_VOLUME_DOWN}, {"mute", VK_VOLUME_MUTE},
+    {"play_pause", VK_MEDIA_PLAY_PAUSE}, {"next_track", VK_MEDIA_NEXT_TRACK},
+    {"prev_track", VK_MEDIA_PREV_TRACK}, {"browser_back", VK_BROWSER_BACK},
+    {"browser_forward", VK_BROWSER_FORWARD}, {"browser_refresh", VK_BROWSER_REFRESH},
+};
+#define NKEYS ((int)(sizeof KEYS / sizeof KEYS[0]))
+
+#define MAX_KEYS 4
+typedef struct {
+    int toggle;
+    int mouse;
+    int nkeys;
+    WORD keys[MAX_KEYS];
+} Action;
+
+typedef struct {
+    double speed, curve, deadzone, scroll_speed;
+    int scroll_step, start_in_mouse_mode;
+    int cursor_stick, scroll_stick; /* 0 = left, 1 = right, -1 = none */
+    UCHAR led_mouse, led_controller;
+    Action bind[NBUTTONS];
+} Settings;
 
 static const GUID SW2_WINUSB_GUID = {0x6F13725E, 0xEF0E, 0x4FD3, {0xAE, 0x5F, 0xB2, 0xDE, 0x98, 0x9E, 0xC8, 0x25}};
 static const wchar_t *MATCH = L"vid_057e&pid_2069";
 
-static volatile LONG g_mouse_mode = START_IN_MOUSE_MODE;
+static volatile LONG g_mouse_mode = 1;
 static volatile LONG g_quit = 0;
 static HWND g_wnd;
 static NOTIFYICONDATAW g_nid;
 static UINT g_taskbar_created;
+
+static wchar_t g_ini[MAX_PATH];
+static FILETIME g_ini_time;
+static CRITICAL_SECTION g_cfg_lock;
+static Settings g_cfg_new;
+static volatile LONG g_cfg_ready;
+static Settings w_cfg; /* worker thread's copy */
 
 typedef struct {
     int neutral_x, neutral_y, max_x, max_y, min_x, min_y;
@@ -294,20 +353,336 @@ static double stick(const UCHAR *p, const StickCal *c, double *x, double *y)
     return sqrt(*x * *x + *y * *y);
 }
 
-static double shape(double mag)
+static double shape(double mag, const Settings *c)
 {
     if (mag > 1)
         mag = 1;
-    return pow((mag - DEADZONE) / (1 - DEADZONE), CURVE);
+    return pow((mag - c->deadzone) / (1 - c->deadzone), c->curve);
 }
 
-static void send_button(DWORD flag)
+static WORD key_from_name(const char *t)
 {
-    INPUT in;
-    memset(&in, 0, sizeof in);
-    in.type = INPUT_MOUSE;
-    in.mi.dwFlags = flag;
-    SendInput(1, &in, sizeof in);
+    size_t n = strlen(t);
+    if (n == 1 && t[0] >= 'a' && t[0] <= 'z')
+        return (WORD)('A' + (t[0] - 'a'));
+    if (n == 1 && t[0] >= '0' && t[0] <= '9')
+        return (WORD)t[0];
+    if ((n == 2 || n == 3) && t[0] == 'f' && t[1] >= '1' && t[1] <= '9') {
+        int f = atoi(t + 1);
+        if (f >= 1 && f <= 24 && (n == 2 || (t[2] >= '0' && t[2] <= '9')))
+            return (WORD)(VK_F1 + f - 1);
+    }
+    for (int i = 0; i < NKEYS; i++)
+        if (!strcmp(t, KEYS[i].name))
+            return KEYS[i].vk;
+    return 0;
+}
+
+static int parse_action(const char *text, Action *a)
+{
+    char buf[128], *p = buf;
+
+    memset(a, 0, sizeof *a);
+    snprintf(buf, sizeof buf, "%s", text);
+    _strlwr(buf);
+    while (*p == ' ' || *p == '\t')
+        p++;
+    if (!*p)
+        return 1;
+    for (;;) {
+        char *end = strchr(p, '+'), *e;
+        WORD vk;
+        int i, found = 0;
+        if (end)
+            *end = 0;
+        while (*p == ' ' || *p == '\t')
+            p++;
+        e = p + strlen(p);
+        while (e > p && (e[-1] == ' ' || e[-1] == '\t'))
+            *--e = 0;
+        if (!*p)
+            return 0;
+        if (!strcmp(p, "toggle")) {
+            a->toggle = 1;
+            found = 1;
+        }
+        for (i = 1; !found && i < NMOUSE; i++) {
+            if (!strcmp(p, MOUSE_ACTIONS[i].name)) {
+                if (a->mouse)
+                    return 0;
+                a->mouse = i;
+                found = 1;
+            }
+        }
+        if (!found) {
+            vk = key_from_name(p);
+            if (!vk || a->nkeys >= MAX_KEYS)
+                return 0;
+            a->keys[a->nkeys++] = vk;
+        }
+        if (!end)
+            break;
+        p = end + 1;
+    }
+    return !(a->toggle && (a->mouse || a->nkeys));
+}
+
+static int button_index(const char *name)
+{
+    for (int i = 0; i < NBUTTONS; i++)
+        if (!_stricmp(name, BUTTONS[i].name))
+            return i;
+    return -1;
+}
+
+static void settings_defaults(Settings *s)
+{
+    memset(s, 0, sizeof *s);
+    s->speed = DEF_SPEED;
+    s->curve = DEF_CURVE;
+    s->deadzone = DEF_DEADZONE;
+    s->scroll_speed = DEF_SCROLL_SPEED;
+    s->scroll_step = DEF_SCROLL_STEP;
+    s->start_in_mouse_mode = 1;
+    s->cursor_stick = 0;
+    s->scroll_stick = 1;
+    s->led_mouse = DEF_LED_MOUSE;
+    s->led_controller = DEF_LED_CONTROLLER;
+    for (size_t i = 0; i < sizeof DEFAULT_BINDS / sizeof DEFAULT_BINDS[0]; i++)
+        parse_action(DEFAULT_BINDS[i].action, &s->bind[button_index(DEFAULT_BINDS[i].button)]);
+}
+
+static const char *read_number(const char *val, double lo, double hi, double *out)
+{
+    char *end;
+    double v = strtod(val, &end);
+    if (end == val || *end)
+        return "not a number";
+    if (v < lo || v > hi)
+        return "number out of range";
+    *out = v;
+    return NULL;
+}
+
+static const char *read_stick(const char *val, int *out)
+{
+    if (!_stricmp(val, "left"))
+        *out = 0;
+    else if (!_stricmp(val, "right"))
+        *out = 1;
+    else if (!_stricmp(val, "none"))
+        *out = -1;
+    else
+        return "use left, right or none";
+    return NULL;
+}
+
+static const char *apply_setting(Settings *s, const char *sec, const char *key, const char *val)
+{
+    double v;
+    const char *e;
+
+    if (!_stricmp(sec, "mouse")) {
+        if (!_stricmp(key, "cursor_speed"))
+            return read_number(val, 1, 20000, &s->speed);
+        if (!_stricmp(key, "curve"))
+            return read_number(val, 0.2, 5, &s->curve);
+        if (!_stricmp(key, "deadzone"))
+            return read_number(val, 0, 0.9, &s->deadzone);
+        if (!_stricmp(key, "scroll_speed"))
+            return read_number(val, 0, 20000, &s->scroll_speed);
+        if (!_stricmp(key, "scroll_step")) {
+            if (!(e = read_number(val, 1, 120, &v)))
+                s->scroll_step = (int)v;
+            return e;
+        }
+        if (!_stricmp(key, "start_in_mouse_mode")) {
+            if (!(e = read_number(val, 0, 1, &v)))
+                s->start_in_mouse_mode = v != 0;
+            return e;
+        }
+        return "unknown setting";
+    }
+    if (!_stricmp(sec, "sticks")) {
+        if (!_stricmp(key, "cursor"))
+            return read_stick(val, &s->cursor_stick);
+        if (!_stricmp(key, "scroll"))
+            return read_stick(val, &s->scroll_stick);
+        return "unknown setting";
+    }
+    if (!_stricmp(sec, "lights")) {
+        char *end;
+        long n = strtol(val, &end, 0);
+        if (end == val || *end || n < 0 || n > 15)
+            return "use a value from 0x0 to 0xf";
+        if (!_stricmp(key, "mouse_mode"))
+            s->led_mouse = (UCHAR)n;
+        else if (!_stricmp(key, "controller_mode"))
+            s->led_controller = (UCHAR)n;
+        else
+            return "unknown setting";
+        return NULL;
+    }
+    if (!_stricmp(sec, "buttons")) {
+        int i = button_index(key);
+        if (i < 0)
+            return "unknown button name";
+        return parse_action(val, &s->bind[i]) ? NULL : "unknown action";
+    }
+    return "unknown section";
+}
+
+static char *read_text_file(const wchar_t *path)
+{
+    HANDLE f = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                           NULL, OPEN_EXISTING, 0, NULL);
+    LARGE_INTEGER size;
+    DWORD got = 0;
+    char *buf;
+
+    if (f == INVALID_HANDLE_VALUE)
+        return NULL;
+    if (!GetFileSizeEx(f, &size) || size.QuadPart > 65536) {
+        CloseHandle(f);
+        return NULL;
+    }
+    buf = malloc((size_t)size.QuadPart + 2);
+    if (!buf || !ReadFile(f, buf, (DWORD)size.QuadPart, &got, NULL)) {
+        CloseHandle(f);
+        free(buf);
+        return NULL;
+    }
+    CloseHandle(f);
+    buf[got] = 0;
+    buf[got + 1] = 0;
+    if (got >= 2 && (UCHAR)buf[0] == 0xFF && (UCHAR)buf[1] == 0xFE) {
+        int wn = (int)(got - 2) / 2;
+        int n = WideCharToMultiByte(CP_UTF8, 0, (wchar_t *)(buf + 2), wn, NULL, 0, NULL, NULL);
+        char *u = malloc((size_t)n + 1);
+        if (u) {
+            WideCharToMultiByte(CP_UTF8, 0, (wchar_t *)(buf + 2), wn, u, n, NULL, NULL);
+            u[n] = 0;
+        }
+        free(buf);
+        return u;
+    }
+    if (got >= 3 && (UCHAR)buf[0] == 0xEF && (UCHAR)buf[1] == 0xBB && (UCHAR)buf[2] == 0xBF)
+        memmove(buf, buf + 3, got - 2);
+    return buf;
+}
+
+static void trim(char **s)
+{
+    char *e;
+    while (**s == ' ' || **s == '\t')
+        (*s)++;
+    e = *s + strlen(*s);
+    while (e > *s && (e[-1] == ' ' || e[-1] == '\t' || e[-1] == '\r'))
+        *--e = 0;
+}
+
+/* Loads padmouse.ini over the defaults. Returns problems as text in err (empty if none). */
+static void settings_load(Settings *s, char *err, size_t errlen)
+{
+    char *text, *line, *next, section[32] = "";
+    int lineno = 0, cleared = 0;
+    size_t used = 0;
+
+    settings_defaults(s);
+    err[0] = 0;
+    text = read_text_file(g_ini);
+    if (!text)
+        return;
+    for (line = text; line; line = next) {
+        char *eq, *key, *val, *semi;
+        const char *why = NULL;
+
+        next = strchr(line, '\n');
+        if (next)
+            *next++ = 0;
+        lineno++;
+        trim(&line);
+        if (!*line || *line == ';' || *line == '#')
+            continue;
+        if (*line == '[') {
+            char *end = strchr(line, ']');
+            if (end) {
+                *end = 0;
+                snprintf(section, sizeof section, "%s", line + 1);
+                if (!_stricmp(section, "buttons") && !cleared) {
+                    memset(s->bind, 0, sizeof s->bind);
+                    cleared = 1;
+                }
+                continue;
+            }
+            why = "missing ]";
+        } else if (!(eq = strchr(line, '='))) {
+            why = "expected name = value";
+        } else {
+            *eq = 0;
+            key = line;
+            val = eq + 1;
+            semi = strchr(val, ';');
+            if (semi)
+                *semi = 0;
+            trim(&key);
+            trim(&val);
+            why = apply_setting(s, section, key, val);
+        }
+        if (why && used + 1 < errlen) {
+            int n = snprintf(err + used, errlen - used, "line %d: %s\n", lineno, why);
+            if (n > 0)
+                used += (size_t)n < errlen - used ? (size_t)n : errlen - used - 1;
+        }
+    }
+    free(text);
+}
+
+static int ini_changed(void)
+{
+    WIN32_FILE_ATTRIBUTE_DATA a;
+    FILETIME t = {0, 0};
+    if (GetFileAttributesExW(g_ini, GetFileExInfoStandard, &a))
+        t = a.ftLastWriteTime;
+    if (CompareFileTime(&t, &g_ini_time) == 0)
+        return 0;
+    g_ini_time = t;
+    return 1;
+}
+
+/* UI thread: load the file and hand the result to the worker. */
+static void settings_reload(int show_errors, int only_if_changed)
+{
+    static int busy;
+    static Settings s;
+    char err[1024];
+
+    if (busy || (only_if_changed && !ini_changed()))
+        return;
+    busy = 1;
+    settings_load(&s, err, sizeof err);
+    EnterCriticalSection(&g_cfg_lock);
+    g_cfg_new = s;
+    g_cfg_ready = 1;
+    LeaveCriticalSection(&g_cfg_lock);
+    if (show_errors && err[0]) {
+        char msg[1200];
+        snprintf(msg, sizeof msg, "padmouse.ini has problems; those lines were ignored:\n\n%s", err);
+        MessageBoxA(g_wnd, msg, "padmouse", MB_ICONWARNING);
+    }
+    busy = 0;
+}
+
+/* Worker thread: pick up new settings if the UI thread loaded some. */
+static int settings_take(void)
+{
+    if (!g_cfg_ready)
+        return 0;
+    EnterCriticalSection(&g_cfg_lock);
+    w_cfg = g_cfg_new;
+    g_cfg_ready = 0;
+    LeaveCriticalSection(&g_cfg_lock);
+    return 1;
 }
 
 static void send_move(int dx, int dy)
@@ -331,19 +706,61 @@ static void send_wheel(DWORD flag, int delta)
     SendInput(1, &in, sizeof in);
 }
 
+static void send_key(WORD vk, int up)
+{
+    INPUT in;
+    int ext = vk == VK_INSERT || vk == VK_DELETE || vk == VK_HOME || vk == VK_END ||
+              vk == VK_PRIOR || vk == VK_NEXT || vk == VK_UP || vk == VK_DOWN ||
+              vk == VK_LEFT || vk == VK_RIGHT || vk == VK_LWIN || vk == VK_APPS ||
+              vk == VK_SNAPSHOT || (vk >= VK_BROWSER_BACK && vk <= VK_LAUNCH_APP2);
+    memset(&in, 0, sizeof in);
+    in.type = INPUT_KEYBOARD;
+    in.ki.wVk = vk;
+    in.ki.wScan = (WORD)MapVirtualKeyW(vk, MAPVK_VK_TO_VSC);
+    in.ki.dwFlags = (up ? KEYEVENTF_KEYUP : 0) | (ext ? KEYEVENTF_EXTENDEDKEY : 0);
+    SendInput(1, &in, sizeof in);
+}
+
+static void send_mouse_action(int m, int up)
+{
+    INPUT in;
+    memset(&in, 0, sizeof in);
+    in.type = INPUT_MOUSE;
+    in.mi.dwFlags = up ? MOUSE_ACTIONS[m].up : MOUSE_ACTIONS[m].down;
+    in.mi.mouseData = MOUSE_ACTIONS[m].data;
+    SendInput(1, &in, sizeof in);
+}
+
+static void action_down(const Action *a)
+{
+    for (int i = 0; i < a->nkeys; i++)
+        send_key(a->keys[i], 0);
+    if (a->mouse)
+        send_mouse_action(a->mouse, 0);
+}
+
+static void action_up(const Action *a)
+{
+    if (a->mouse)
+        send_mouse_action(a->mouse, 1);
+    for (int i = a->nkeys - 1; i >= 0; i--)
+        send_key(a->keys[i], 1);
+}
+
 typedef struct {
-    int left_down, right_down, capture_down;
+    int down[NBUTTONS], held[NBUTTONS];
+    Action held_action[NBUTTONS];
     double frac_x, frac_y, wheel_x, wheel_y;
     LARGE_INTEGER last;
 } PadState;
 
-static void release_buttons(PadState *s)
+static void release_all(PadState *s)
 {
-    if (s->left_down)
-        send_button(MOUSEEVENTF_LEFTUP);
-    if (s->right_down)
-        send_button(MOUSEEVENTF_RIGHTUP);
-    s->left_down = s->right_down = 0;
+    for (int i = 0; i < NBUTTONS; i++) {
+        if (s->held[i])
+            action_up(&s->held_action[i]);
+        s->held[i] = 0;
+    }
 }
 
 static int pressed(const UCHAR *d, int btn)
@@ -351,17 +768,42 @@ static int pressed(const UCHAR *d, int btn)
     return (d[btn >> 8] & (btn & 0xFF)) != 0;
 }
 
+/* Stick 0 = left (report bytes 6-8), 1 = right (bytes 9-11). */
+static double read_stick_pos(const UCHAR *d, const PadCal *cal, int which, double *x, double *y)
+{
+    return which ? stick(d + 9, &cal->right, x, y) : stick(d + 6, &cal->left, x, y);
+}
+
+static int stick_click_held(const UCHAR *d, const Settings *c, int which)
+{
+    int i = button_index(which ? "RSTICK" : "LSTICK");
+    const Action *a = &c->bind[i];
+    return (a->mouse || a->nkeys) && pressed(d, BUTTONS[i].code);
+}
+
 static void handle_report(PadState *s, const UCHAR *d, const PadCal *cal, double freq)
 {
-    int capture = pressed(d, TOGGLE_MODE);
-    int l = pressed(d, CLICK_LEFT);
-    int r = pressed(d, CLICK_RIGHT);
+    const Settings *c = &w_cfg;
     LARGE_INTEGER now;
     double dt, x, y, mag;
 
-    if (capture && !s->capture_down)
-        InterlockedXor(&g_mouse_mode, 1);
-    s->capture_down = capture;
+    for (int i = 0; i < NBUTTONS; i++) {
+        int down = pressed(d, BUTTONS[i].code);
+        const Action *a = &c->bind[i];
+        if (down && !s->down[i]) {
+            if (a->toggle) {
+                InterlockedXor(&g_mouse_mode, 1);
+            } else if (g_mouse_mode && (a->mouse || a->nkeys)) {
+                action_down(a);
+                s->held_action[i] = *a;
+                s->held[i] = 1;
+            }
+        } else if (!down && s->down[i] && s->held[i]) {
+            action_up(&s->held_action[i]);
+            s->held[i] = 0;
+        }
+        s->down[i] = down;
+    }
 
     QueryPerformanceCounter(&now);
     dt = s->last.QuadPart ? (now.QuadPart - s->last.QuadPart) / freq : 0;
@@ -372,46 +814,43 @@ static void handle_report(PadState *s, const UCHAR *d, const PadCal *cal, double
     if (!g_mouse_mode)
         return;
 
-    if (l != s->left_down)
-        send_button(l ? MOUSEEVENTF_LEFTDOWN : MOUSEEVENTF_LEFTUP);
-    if (r != s->right_down)
-        send_button(r ? MOUSEEVENTF_RIGHTDOWN : MOUSEEVENTF_RIGHTUP);
-    s->left_down = l;
-    s->right_down = r;
-
-    mag = stick(d + 6, &cal->left, &x, &y);
-    if (mag > DEADZONE) {
-        double k = MAX_SPEED * shape(mag) * dt / mag;
-        int ix, iy;
-        s->frac_x += x * k;
-        s->frac_y -= y * k;
-        ix = (int)s->frac_x;
-        iy = (int)s->frac_y;
-        s->frac_x -= ix;
-        s->frac_y -= iy;
-        if (ix || iy)
-            send_move(ix, iy);
-    } else {
-        s->frac_x = s->frac_y = 0;
+    if (c->cursor_stick >= 0 && !stick_click_held(d, c, c->cursor_stick)) {
+        mag = read_stick_pos(d, cal, c->cursor_stick, &x, &y);
+        if (mag > c->deadzone) {
+            double k = c->speed * shape(mag, c) * dt / mag;
+            int ix, iy;
+            s->frac_x += x * k;
+            s->frac_y -= y * k;
+            ix = (int)s->frac_x;
+            iy = (int)s->frac_y;
+            s->frac_x -= ix;
+            s->frac_y -= iy;
+            if (ix || iy)
+                send_move(ix, iy);
+        } else {
+            s->frac_x = s->frac_y = 0;
+        }
     }
 
-    mag = stick(d + 9, &cal->right, &x, &y);
-    if (mag > DEADZONE) {
-        double k = SCROLL_SPEED * shape(mag) * dt / mag;
-        s->wheel_x += x * k;
-        s->wheel_y += y * k;
-    } else {
-        s->wheel_x = s->wheel_y = 0;
-    }
-    if (fabs(s->wheel_y) >= SCROLL_STEP) {
-        int n = (int)s->wheel_y;
-        send_wheel(MOUSEEVENTF_WHEEL, n);
-        s->wheel_y -= n;
-    }
-    if (fabs(s->wheel_x) >= SCROLL_STEP) {
-        int n = (int)s->wheel_x;
-        send_wheel(MOUSEEVENTF_HWHEEL, n);
-        s->wheel_x -= n;
+    if (c->scroll_stick >= 0 && !stick_click_held(d, c, c->scroll_stick)) {
+        mag = read_stick_pos(d, cal, c->scroll_stick, &x, &y);
+        if (mag > c->deadzone) {
+            double k = c->scroll_speed * shape(mag, c) * dt / mag;
+            s->wheel_x += x * k;
+            s->wheel_y += y * k;
+        } else {
+            s->wheel_x = s->wheel_y = 0;
+        }
+        if (fabs(s->wheel_y) >= c->scroll_step) {
+            int n = (int)s->wheel_y;
+            send_wheel(MOUSEEVENTF_WHEEL, n);
+            s->wheel_y -= n;
+        }
+        if (fabs(s->wheel_x) >= c->scroll_step) {
+            int n = (int)s->wheel_x;
+            send_wheel(MOUSEEVENTF_HWHEEL, n);
+            s->wheel_x -= n;
+        }
     }
 }
 
@@ -432,12 +871,15 @@ static void read_reports(HANDLE h, USHORT inlen, const PadCal *cal)
     ov.hEvent = CreateEventW(NULL, TRUE, FALSE, NULL);
     while (!g_quit) {
         DWORD got = 0;
-        LONG mode = g_mouse_mode;
+        LONG mode;
 
+        if (settings_take())
+            shown_mode = -1;
+        mode = g_mouse_mode;
         if (mode != shown_mode) {
             if (!mode)
-                release_buttons(&s);
-            set_led(mode ? LED_MOUSE : LED_CONTROLLER);
+                release_all(&s);
+            set_led(mode ? w_cfg.led_mouse : w_cfg.led_controller);
             PostMessageW(g_wnd, WM_MODE, 0, 0);
             shown_mode = mode;
         }
@@ -458,7 +900,7 @@ static void read_reports(HANDLE h, USHORT inlen, const PadCal *cal)
         if (got >= 12 && buf[0] == REPORT_PRO)
             handle_report(&s, buf, cal, (double)f.QuadPart);
     }
-    release_buttons(&s);
+    release_all(&s);
     CloseHandle(ov.hEvent);
     free(buf);
 }
@@ -466,6 +908,7 @@ static void read_reports(HANDLE h, USHORT inlen, const PadCal *cal)
 static DWORD WINAPI worker(LPVOID arg)
 {
     (void)arg;
+    settings_take();
     while (!g_quit) {
         PadCal cal = {{2048, 2048, 1600, 1600, 1600, 1600}, {2048, 2048, 1600, 1600, 1600, 1600}};
         wchar_t path[512];
@@ -495,16 +938,40 @@ static DWORD WINAPI worker(LPVOID arg)
         if (!g_quit)
             Sleep(500);
     }
-    set_led(LED_CONTROLLER);
+    set_led(w_cfg.led_controller);
     return 0;
 }
 
 static void tray_update(int add)
 {
     g_nid.uFlags = NIF_ICON | NIF_TIP | NIF_MESSAGE;
-    wcscpy(g_nid.szTip, g_mouse_mode ? L"padmouse: MOUSE mode (Capture toggles)"
-                                     : L"padmouse: controller mode (Capture toggles)");
+    wcscpy(g_nid.szTip, g_mouse_mode ? L"padmouse: MOUSE mode" : L"padmouse: controller mode");
     Shell_NotifyIconW(add ? NIM_ADD : NIM_MODIFY, &g_nid);
+}
+
+static void edit_settings(void)
+{
+    wchar_t sys[MAX_PATH], line[2 * MAX_PATH + 32];
+    STARTUPINFOW si;
+    PROCESS_INFORMATION pi;
+    UINT n = GetSystemDirectoryW(sys, MAX_PATH);
+
+    if (GetFileAttributesW(g_ini) == INVALID_FILE_ATTRIBUTES) {
+        MessageBoxW(g_wnd, L"padmouse.ini was not found next to padmouse.exe, so the built-in defaults are in use.\n\n"
+                           L"Copy padmouse.ini from the padmouse download next to padmouse.exe, or run install.cmd again.",
+                    L"padmouse", MB_ICONINFORMATION);
+        return;
+    }
+    if (n == 0 || n >= MAX_PATH)
+        return;
+    _snwprintf(line, sizeof line / sizeof line[0], L"\"%ls\\notepad.exe\" \"%ls\"", sys, g_ini);
+    line[sizeof line / sizeof line[0] - 1] = 0;
+    memset(&si, 0, sizeof si);
+    si.cb = sizeof si;
+    if (CreateProcessW(NULL, line, NULL, NULL, FALSE, 0, NULL, NULL, &si, &pi)) {
+        CloseHandle(pi.hThread);
+        CloseHandle(pi.hProcess);
+    }
 }
 
 static LRESULT CALLBACK wndproc(HWND w, UINT msg, WPARAM wp, LPARAM lp)
@@ -515,13 +982,23 @@ static LRESULT CALLBACK wndproc(HWND w, UINT msg, WPARAM wp, LPARAM lp)
         } else if (LOWORD(lp) == WM_RBUTTONUP) {
             POINT p;
             HMENU m = CreatePopupMenu();
+            int cmd;
+            AppendMenuW(m, MF_STRING, ID_EDIT, L"Edit settings");
+            AppendMenuW(m, MF_SEPARATOR, 0, NULL);
             AppendMenuW(m, MF_STRING, ID_EXIT, L"Exit padmouse");
             GetCursorPos(&p);
             SetForegroundWindow(w);
-            if (TrackPopupMenu(m, TPM_RETURNCMD | TPM_RIGHTBUTTON, p.x, p.y, 0, w, NULL) == ID_EXIT)
-                PostQuitMessage(0);
+            cmd = TrackPopupMenu(m, TPM_RETURNCMD | TPM_RIGHTBUTTON, p.x, p.y, 0, w, NULL);
             DestroyMenu(m);
+            if (cmd == ID_EDIT)
+                edit_settings();
+            else if (cmd == ID_EXIT)
+                PostQuitMessage(0);
         }
+        return 0;
+    }
+    if (msg == WM_TIMER && wp == TIMER_INI) {
+        settings_reload(1, 1);
         return 0;
     }
     if (msg == WM_MODE) {
@@ -605,7 +1082,21 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show)
     g_nid.uID = 1;
     g_nid.uCallbackMessage = WM_TRAY;
     g_nid.hIcon = LoadIconW(NULL, (LPCWSTR)IDI_APPLICATION);
+
+    InitializeCriticalSection(&g_cfg_lock);
+    {
+        DWORD n = GetModuleFileNameW(NULL, g_ini, MAX_PATH);
+        wchar_t *slash = wcsrchr(g_ini, L'\\');
+        if (n == 0 || n >= MAX_PATH || !slash || (size_t)(slash - g_ini) + 14 >= MAX_PATH)
+            g_ini[0] = 0;
+        else
+            wcscpy(slash + 1, L"padmouse.ini");
+    }
+    ini_changed();
+    settings_reload(1, 0);
+    g_mouse_mode = g_cfg_new.start_in_mouse_mode;
     tray_update(1);
+    SetTimer(g_wnd, TIMER_INI, 1000, NULL);
 
     thread = CreateThread(NULL, 0, worker, NULL, 0, NULL);
     while (GetMessageW(&m, NULL, 0, 0) > 0) {

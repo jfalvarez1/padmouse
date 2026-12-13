@@ -1,16 +1,20 @@
 # padmouse
 
 Use a **Nintendo Switch 2 Pro Controller** (wired, USB) as a mouse on Windows, without Steam.
-One small C file and two short install scripts. No drivers to install, no network access, nothing runs
-in the background except padmouse itself (about 30 KB).
+One small C file, a settings file and two short install scripts. No drivers to install, no network
+access, nothing runs in the background except padmouse itself (about 40 KB).
 
-| Control | In mouse mode |
+| Control | In mouse mode (default settings) |
 |---|---|
 | Left stick | Move the cursor |
 | Right stick | Scroll (up/down and left/right) |
 | L | Left click (hold to drag) |
 | R | Right click |
+| Left stick click | Ctrl+click (opens links in a new tab, or in terminals that need Ctrl+click) |
 | Capture | Switch between mouse mode and controller mode |
+
+Every button can be remapped to mouse buttons, keys or key combinations in `padmouse.ini`; see
+[Configuration](#3-configuration).
 
 In **controller mode** padmouse does nothing with your input, so games read the controller as usual.
 The controller's player lights show the mode: **all four lit = mouse mode**, **one lit = controller mode**.
@@ -59,13 +63,16 @@ Double-click **`build.cmd`** in the padmouse folder. It creates `padmouse.exe` n
 
 If MSYS2 is not in `C:\msys64`, open `build.cmd` in Notepad and change the `set PATH=` line.
 
+Optional: `tests\run.cmd` builds and runs the tests for the `padmouse.ini` reader.
+
 ### 1.4 Install (recommended)
 
 Double-click **`install.cmd`** and click **Yes** on the Windows permission prompt.
 
 This:
 
-- copies `padmouse.exe` to `C:\Program Files\padmouse\`
+- copies `padmouse.exe` and `padmouse.ini` to `C:\Program Files\padmouse\` (an existing
+  `padmouse.ini` there is kept, so reinstalling does not reset your settings)
 - creates a scheduled task named **padmouse** that starts it **with administrator rights, without a
   prompt every time**
 - puts a **padmouse** shortcut on your desktop
@@ -91,8 +98,8 @@ Plug in the controller with a USB cable that carries data. Within a second or tw
   new opens.
 - **Toggle mode:** press **Capture**. The lights change.
 - **Tray icon:** padmouse shows a small icon in the notification area (you may need to click the `^`
-  arrow to see it). Hover over it to see the mode, **left-click** it to toggle the mode, and
-  **right-click → Exit padmouse** to quit.
+  arrow to see it). Hover over it to see the mode and **left-click** it to toggle the mode.
+  **Right-click** it for **Edit settings** and **Exit padmouse**.
 - **Unplugging:** you can unplug and replug the controller at any time; padmouse wakes it up again
   automatically.
 
@@ -100,69 +107,126 @@ Plug in the controller with a USB cable that carries data. Within a second or tw
 
 ## 3. Configuration
 
-All settings are `#define` lines near the top of **`padmouse.c`**. Open it in any text editor
-(Notepad is fine), change the values, then **run `build.cmd` again, and run `install.cmd` again** if you
-installed it, so the new `padmouse.exe` is copied to Program Files.
+All settings live in **`padmouse.ini`**, a plain text file next to `padmouse.exe`. No rebuilding needed.
 
-### 3.1 Speed and feel
+**To change settings:** right-click the tray icon → **Edit settings**. Notepad opens the file. Change it,
+**save**, and padmouse picks up the change within a second. If a line has a mistake, padmouse shows a
+message naming the line, and ignores just that line.
+
+Where the file is:
+
+- installed with `install.cmd`: `C:\Program Files\padmouse\padmouse.ini`. Only administrators can change
+  files there (see [Security](#7-security-and-privacy)), so your editor needs administrator rights to
+  save it. **Edit settings** starts Notepad from padmouse, which runs as administrator. If Notepad
+  still says it cannot save, start Notepad with **Run as administrator** and open the file from there.
+- not installed: next to `padmouse.exe` in the folder you built it in.
+
+If the file is missing, padmouse uses the defaults shown below. To reset an installed copy to the
+defaults, delete `C:\Program Files\padmouse\padmouse.ini` and run `install.cmd` again.
+
+Lines starting with `;` are comments.
+
+### 3.1 `[mouse]`: speed and feel
 
 | Setting | Default | What it does |
 |---|---|---|
-| `MAX_SPEED` | `1600.0` | Cursor speed in pixels per second with the stick pushed all the way. Higher = faster. |
-| `CURVE` | `2.0` | How speed grows with stick tilt. `1.0` = straight line; `2.0`–`3.0` = slow and precise near the center, fast at the edge. |
-| `DEADZONE` | `0.12` | How much of the stick's travel near the center is ignored (0.12 = 12 %). Raise it if the cursor drifts on its own. |
-| `SCROLL_SPEED` | `1200.0` | Scrolling speed at full tilt, in wheel units per second. 120 units = one notch of a normal mouse wheel. |
-| `SCROLL_STEP` | `30` | Smallest scroll step sent at once. Use `120` for old programs that only understand whole wheel notches. |
-| `START_IN_MOUSE_MODE` | `1` | `1` = start in mouse mode, `0` = start in controller mode. |
+| `cursor_speed` | `1600` | Cursor speed in pixels per second with the stick pushed all the way (1 to 20000). |
+| `curve` | `2.0` | How speed grows with tilt (0.2 to 5). `1` = straight line; `2`–`3` = slow and precise near the center, fast at the edge. |
+| `deadzone` | `0.12` | Part of the stick's travel near the center that is ignored (0 to 0.9; 0.12 = 12 %). Raise it if the cursor drifts by itself. |
+| `scroll_speed` | `1200` | Scroll speed at full tilt in wheel units per second (0 to 20000). 120 units = one notch of a mouse wheel. |
+| `scroll_step` | `30` | Smallest scroll step sent at once (1 to 120). Use `120` for old programs that only understand whole notches. |
+| `start_in_mouse_mode` | `1` | `1` = start in mouse mode, `0` = start in controller mode. Read when padmouse starts. |
 
 Windows' own pointer settings (**Settings → Bluetooth & devices → Mouse → Mouse pointer speed**, and
 "Enhance pointer precision") also affect the cursor, the same way they affect a real mouse.
 
-### 3.2 Buttons
+### 3.2 `[sticks]`: which stick does what
 
-| Setting | Default | What it does |
+| Setting | Default | Values |
 |---|---|---|
-| `CLICK_LEFT` | `BTN_L` | Button for left click |
-| `CLICK_RIGHT` | `BTN_R` | Button for right click |
-| `TOGGLE_MODE` | `BTN_CAPTURE` | Button that switches between mouse mode and controller mode |
+| `cursor` | `left` | `left`, `right` or `none` |
+| `scroll` | `right` | `left`, `right` or `none` |
 
-You can use any of these names:
+For example `cursor = right` and `scroll = left` swaps the sticks.
+
+### 3.3 `[buttons]`: mapping
+
+Each line is `button = action`:
+
+```ini
+[buttons]
+L = left_click
+R = right_click
+LSTICK = ctrl+left_click
+CAPTURE = toggle
+```
+
+If the file has a `[buttons]` section, **only the buttons listed there do something**; leave a button
+out to make it do nothing. Button actions work only in mouse mode, except `toggle`, which works in both.
+
+**Buttons**
 
 | Name | Button | Name | Button |
 |---|---|---|---|
-| `BTN_A` | A | `BTN_UP` | D-pad up |
-| `BTN_B` | B | `BTN_DOWN` | D-pad down |
-| `BTN_X` | X | `BTN_LEFT` | D-pad left |
-| `BTN_Y` | Y | `BTN_RIGHT` | D-pad right |
-| `BTN_L` | L | `BTN_PLUS` | + |
-| `BTN_R` | R | `BTN_MINUS` | − |
-| `BTN_ZL` | ZL | `BTN_HOME` | Home |
-| `BTN_ZR` | ZR | `BTN_CAPTURE` | Capture |
-| `BTN_LSTICK` | Left stick click | `BTN_C` | C |
-| `BTN_RSTICK` | Right stick click | `BTN_GL` / `BTN_GR` | Back buttons GL / GR |
+| `A` `B` `X` `Y` | Face buttons | `UP` `DOWN` `LEFT` `RIGHT` | D-pad |
+| `L` `R` | Shoulder buttons | `PLUS` `MINUS` | + and − |
+| `ZL` `ZR` | Triggers | `HOME` `CAPTURE` | Home and Capture |
+| `LSTICK` `RSTICK` | Pressing a stick in | `C` | C button |
+| `GL` `GR` | Back buttons | | |
 
-Examples:
+**Actions**
 
-```c
-#define CLICK_LEFT  BTN_ZR      /* click with the triggers instead */
-#define CLICK_RIGHT BTN_ZL
-#define TOGGLE_MODE BTN_HOME    /* toggle with Home instead of Capture */
+| Kind | Names |
+|---|---|
+| Mouse buttons | `left_click` `right_click` `middle_click` `mouse_back` `mouse_forward` |
+| Letters and digits | `a` … `z`, `0` … `9` |
+| Function keys | `f1` … `f24` |
+| Other keys | `enter` `esc` `tab` `space` `backspace` `delete` `insert` `home` `end` `pageup` `pagedown` `up` `down` `left` `right` `printscreen` `menu` |
+| Media keys | `volume_up` `volume_down` `mute` `play_pause` `next_track` `prev_track` `browser_back` `browser_forward` `browser_refresh` |
+| Modifiers | `ctrl` `shift` `alt` `win` |
+| Mode | `toggle`: switch between mouse mode and controller mode |
+
+Combine keys with `+`: up to four keys plus one mouse button, for example `ctrl+left_click`, `alt+tab`,
+`ctrl+shift+t` or `win+d`. Upper or lower case does not matter.
+
+**Holding:** while you hold the controller button, the keys and mouse button stay held, and they are
+let go in reverse order when you release it. So holding L drags, and holding a button set to `alt+tab`
+keeps the app switcher open.
+
+**Stick clicks:** when `LSTICK` or `RSTICK` is mapped to something, that stick stops moving the cursor
+(or scrolling) while you press it in, so pressing the stick does not nudge the cursor off a link.
+
+**More examples**
+
+```ini
+ZL = mouse_back          ; browser back
+ZR = mouse_forward       ; browser forward
+A = enter
+B = esc
+RSTICK = middle_click    ; open link in new tab / close tab
+MINUS = alt+tab
+PLUS = win
+UP = volume_up
+DOWN = volume_down
+Y = ctrl+t               ; new tab
+X = ctrl+w               ; close tab
+HOME = toggle            ; toggle with Home as well as Capture
 ```
 
-Good choices for `TOGGLE_MODE` are buttons that games rarely use (Capture, C, Home), because the game
-still sees that button press too.
+Good buttons for `toggle` are ones games rarely use (Capture, C, Home), because in controller mode the
+game still sees that press too.
 
 The A/B/X/Y names come from the button positions used by SDL's driver (bottom = B, right = A,
-left = Y, top = X). If two of them seem swapped on your controller, swap the names.
+left = Y, top = X). If two of them seem swapped on your controller, swap them in the file.
 
-### 3.3 Lights
+### 3.4 `[lights]`
 
 | Setting | Default | What it does |
 |---|---|---|
-| `LED_MOUSE` | `0x0f` | Light pattern in mouse mode (all four) |
-| `LED_CONTROLLER` | `0x01` | Light pattern in controller mode (one) |
+| `mouse_mode` | `0xf` | Light pattern in mouse mode (all four) |
+| `controller_mode` | `0x1` | Light pattern in controller mode (one) |
 
-Each of the four lowest bits is one light, so any value from `0x00` (all off) to `0x0f` (all on) works.
+Each of the four lowest bits is one light, so any value from `0x0` (all off) to `0xf` (all on) works.
 
 ---
 
@@ -195,8 +259,10 @@ is not touched; delete it yourself if you like.
 | Cursor stops working while a "Do you want to allow this app to make changes" prompt is open | That is Windows protecting the prompt. Nothing can click it except a real mouse or keyboard, even when running as administrator. Answer it with your mouse or keyboard. |
 | Cursor stops working over Task Manager or other admin windows | padmouse is running without administrator rights. Use `install.cmd`, then start padmouse from the desktop shortcut. |
 | "padmouse is already running" | It is already in the tray. Right-click the tray icon → Exit padmouse first if you want to restart it. |
-| Cursor drifts by itself | Raise `DEADZONE` (for example to `0.18`) and rebuild. |
-| Too fast or too slow | Change `MAX_SPEED`, or Windows' pointer speed setting. |
+| Cursor drifts by itself | Raise `deadzone` in `padmouse.ini` (for example to `0.18`). |
+| Too fast or too slow | Change `cursor_speed` in `padmouse.ini`, or Windows' pointer speed setting. |
+| A button does nothing | In mouse mode, only buttons listed under `[buttons]` in `padmouse.ini` do something. Check the spelling; padmouse shows a message for lines it cannot read. |
+| Notepad cannot save `padmouse.ini` | The installed file is in Program Files. Start Notepad with **Run as administrator** and open `C:\Program Files\padmouse\padmouse.ini`. |
 | `build.cmd` fails or prints nothing | MSYS2 or its gcc is missing, or MSYS2 is not in `C:\msys64`. See [1.1](#11-get-a-c-compiler-one-time) and [1.3](#13-build). |
 | `install.cmd` says padmouse.exe was not found | Run `build.cmd` first. |
 
@@ -207,9 +273,9 @@ is not touched; delete it yourself if you like.
 - **No network code.** padmouse uses only these Windows libraries: `kernel32`, `advapi32` (to check
   whether it runs as administrator), `user32`, `shell32`, `setupapi`, `hid`, `winusb` and the C runtime. It never connects to the internet or the local network,
   and it never opens a port, so nobody can connect to it.
-- **Nothing is stored or sent.** padmouse writes no files, no logs and no registry settings. The
-  installer creates only the Program Files folder, the scheduled task and the desktop shortcut, and the
-  uninstaller removes all three.
+- **Nothing is stored or sent.** padmouse only reads `padmouse.ini`; it writes no files, no logs and no
+  registry settings. The installer creates only the Program Files folder, the scheduled task and the
+  desktop shortcut, and the uninstaller removes all three.
 - **What administrator mode means.** When installed, padmouse runs with administrator rights so it can
   click inside admin windows. To keep that safe:
   - the installed `padmouse.exe` lives in `C:\Program Files\padmouse\`, which only administrators can
@@ -217,7 +283,12 @@ is not touched; delete it yourself if you like.
     task run that with admin rights;
   - the scheduled task can only be created or changed by an administrator;
   - the scheduled task only ever starts that one file; it accepts no commands and nothing can be
-    passed into it.
+    passed into it;
+  - `padmouse.ini` sits in the same admin-only folder. That matters because a button mapping makes
+    padmouse type keys with administrator rights; keeping the file admin-only means other software
+    cannot quietly remap a button into a harmful key sequence.
+- **Not installed?** A copy run straight from the build folder runs with your normal rights and reads
+  `padmouse.ini` from that folder, so it can do nothing your account could not do already.
 - **Read it before you run it.** `padmouse.c`, `install.ps1` and `uninstall.ps1` are short and plain;
   you are encouraged to read them before building or installing. The install scripts run PowerShell with
   `-ExecutionPolicy Bypass` for that one run only, because Windows blocks downloaded scripts by default;
@@ -235,8 +306,10 @@ on its second USB interface (which Windows already drives with its built-in WinU
    initialization sequence, sets the player lights, and closes the interface again so other programs can
    use it;
 3. reads the controller's input reports (about 250 per second) from its HID interface;
-4. in mouse mode, turns stick positions and button presses into mouse movement, wheel and clicks with the
-   Windows `SendInput` function.
+4. in mouse mode, turns stick positions and button presses into mouse movement, wheel, clicks and key
+   presses (as mapped in `padmouse.ini`) with the Windows `SendInput` function.
+
+padmouse checks once a second whether `padmouse.ini` has changed, and reloads it if so.
 
 If no input arrives for 1.5 seconds (for example after unplugging), padmouse starts again from step 1.
 
