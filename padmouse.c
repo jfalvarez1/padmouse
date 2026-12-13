@@ -3,6 +3,9 @@
    Capture = toggle mouse/controller mode.
    USB init byte sequences and report layout follow SDL's src/joystick/hidapi/SDL_hidapi_switch2.c (zlib license). */
 #define WIN32_LEAN_AND_MEAN
+#ifndef _WIN32_WINNT
+#define _WIN32_WINNT 0x0A00
+#endif
 #ifndef UNICODE
 #define UNICODE
 #endif
@@ -29,10 +32,36 @@
 #define LED_CONTROLLER 0x01 /* player LED pattern in controller mode */
 #define LED_MOUSE      0x0f /* all four LEDs in mouse mode */
 
-#define BTN3_R       0x10
-#define BTN4_L       0x10
-#define BTN5_CAPTURE 0x02
+/* Button = (report byte << 8) | bit, per SDL's HandleSwitchProState.
+   Face buttons are named from SDL's positions (bottom = B, right = A, left = Y, top = X). */
+#define BTN_B       0x0301
+#define BTN_A       0x0302
+#define BTN_Y       0x0304
+#define BTN_X       0x0308
+#define BTN_R       0x0310
+#define BTN_ZR      0x0320
+#define BTN_PLUS    0x0340
+#define BTN_RSTICK  0x0380
+#define BTN_DOWN    0x0401
+#define BTN_RIGHT   0x0402
+#define BTN_LEFT    0x0404
+#define BTN_UP      0x0408
+#define BTN_L       0x0410
+#define BTN_ZL      0x0420
+#define BTN_MINUS   0x0440
+#define BTN_LSTICK  0x0480
+#define BTN_HOME    0x0501
+#define BTN_CAPTURE 0x0502
+#define BTN_GR      0x0504
+#define BTN_GL      0x0508
+#define BTN_C       0x0510
+
+#define CLICK_LEFT  BTN_L
+#define CLICK_RIGHT BTN_R
+#define TOGGLE_MODE BTN_CAPTURE
+
 #define REPORT_PRO   0x09
+#define TASK_NAME    L"padmouse"
 
 #define WM_TRAY  (WM_APP + 1)
 #define WM_MODE  (WM_APP + 2)
@@ -317,11 +346,16 @@ static void release_buttons(PadState *s)
     s->left_down = s->right_down = 0;
 }
 
+static int pressed(const UCHAR *d, int btn)
+{
+    return (d[btn >> 8] & (btn & 0xFF)) != 0;
+}
+
 static void handle_report(PadState *s, const UCHAR *d, const PadCal *cal, double freq)
 {
-    int capture = (d[5] & BTN5_CAPTURE) != 0;
-    int l = (d[4] & BTN4_L) != 0;
-    int r = (d[3] & BTN3_R) != 0;
+    int capture = pressed(d, TOGGLE_MODE);
+    int l = pressed(d, CLICK_LEFT);
+    int r = pressed(d, CLICK_RIGHT);
     LARGE_INTEGER now;
     double dt, x, y, mag;
 
@@ -501,15 +535,56 @@ static LRESULT CALLBACK wndproc(HWND w, UINT msg, WPARAM wp, LPARAM lp)
     return DefWindowProcW(w, msg, wp, lp);
 }
 
+static int is_elevated(void)
+{
+    HANDLE tok;
+    TOKEN_ELEVATION e;
+    DWORD len = 0;
+    int r = 0;
+
+    if (OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &tok)) {
+        if (GetTokenInformation(tok, TokenElevation, &e, sizeof e, &len))
+            r = e.TokenIsElevated != 0;
+        CloseHandle(tok);
+    }
+    return r;
+}
+
+static int start_task(void)
+{
+    wchar_t sys[MAX_PATH], line[MAX_PATH + 64];
+    STARTUPINFOW si;
+    PROCESS_INFORMATION pi;
+    DWORD code = 1;
+    UINT n = GetSystemDirectoryW(sys, MAX_PATH);
+
+    if (n == 0 || n >= MAX_PATH)
+        return 0;
+    _snwprintf(line, MAX_PATH + 64, L"\"%ls\\schtasks.exe\" /run /tn %ls", sys, TASK_NAME);
+    line[MAX_PATH + 63] = 0;
+    memset(&si, 0, sizeof si);
+    si.cb = sizeof si;
+    if (!CreateProcessW(NULL, line, NULL, NULL, FALSE, CREATE_NO_WINDOW, NULL, NULL, &si, &pi))
+        return 0;
+    if (WaitForSingleObject(pi.hProcess, 10000) == WAIT_OBJECT_0)
+        GetExitCodeProcess(pi.hProcess, &code);
+    CloseHandle(pi.hThread);
+    CloseHandle(pi.hProcess);
+    return code == 0;
+}
+
 int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show)
 {
     WNDCLASSW wc;
     HANDLE mutex, thread;
     MSG m;
 
-    (void)prev; (void)cmd; (void)show;
+    (void)prev; (void)show;
+    SetDllDirectoryW(L"");
+    if (!is_elevated() && !(cmd && wcsstr(cmd, L"--from-task")) && start_task())
+        return 0;
     mutex = CreateMutexW(NULL, TRUE, L"Local\\padmouse-single-instance");
-    if (GetLastError() == ERROR_ALREADY_EXISTS) {
+    if (!mutex || GetLastError() == ERROR_ALREADY_EXISTS) {
         MessageBoxW(NULL, L"padmouse is already running (see the tray icon).", L"padmouse", MB_ICONINFORMATION);
         return 0;
     }
@@ -521,6 +596,8 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show)
     RegisterClassW(&wc);
     g_wnd = CreateWindowExW(WS_EX_TOOLWINDOW, L"padmouse", L"padmouse", WS_POPUP, 0, 0, 0, 0, NULL, NULL, inst, NULL);
     g_taskbar_created = RegisterWindowMessageW(L"TaskbarCreated");
+    ChangeWindowMessageFilterEx(g_wnd, WM_TRAY, MSGFLT_ALLOW, NULL);
+    ChangeWindowMessageFilterEx(g_wnd, g_taskbar_created, MSGFLT_ALLOW, NULL);
 
     memset(&g_nid, 0, sizeof g_nid);
     g_nid.cbSize = sizeof g_nid;
