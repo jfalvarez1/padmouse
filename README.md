@@ -82,6 +82,11 @@ Why administrator rights? Windows does not let a normal program move the mouse o
 that run as administrator (Task Manager, installers, admin terminals). Running padmouse as administrator
 fixes that. See [Security and privacy](#7-security-and-privacy) for what this does and does not allow.
 
+> **Caveat: padmouse cannot answer Windows permission prompts.** Even as administrator it cannot move
+> the cursor or click on a "Do you want to allow this app to make changes to your device?" prompt.
+> Keep a real mouse or keyboard nearby for those. See
+> [Permission prompts](#61-permission-prompts-cannot-be-used-with-padmouse).
+
 ### 1.5 Use it
 
 Plug in the controller with a USB cable that carries data. Within a second or two the lights switch to
@@ -256,7 +261,7 @@ is not touched; delete it yourself if you like.
 | Problem | What to do |
 |---|---|
 | Nothing happens, lights don't change | Make sure it is plugged in by **USB** (Bluetooth is not supported) with a cable that carries data, not a charge-only cable. Check that padmouse is running (tray icon). Unplug and replug the controller. |
-| Cursor stops working while a "Do you want to allow this app to make changes" prompt is open | That is Windows protecting the prompt. Nothing can click it except a real mouse or keyboard, even when running as administrator. Answer it with your mouse or keyboard. |
+| Cursor stops working while a "Do you want to allow this app to make changes" prompt is open | Expected; see [6.1](#61-permission-prompts-cannot-be-used-with-padmouse). Answer the prompt with a real mouse or keyboard. |
 | Cursor stops working over Task Manager or other admin windows | padmouse is running without administrator rights. Use `install.cmd`, then start padmouse from the desktop shortcut. |
 | "padmouse is already running" | It is already in the tray. Right-click the tray icon → Exit padmouse first if you want to restart it. |
 | Cursor drifts by itself | Raise `deadzone` in `padmouse.ini` (for example to `0.18`). |
@@ -265,6 +270,26 @@ is not touched; delete it yourself if you like.
 | Notepad cannot save `padmouse.ini` | The installed file is in Program Files. Start Notepad with **Run as administrator** and open `C:\Program Files\padmouse\padmouse.ini`. |
 | `build.cmd` fails or prints nothing | MSYS2 or its gcc is missing, or MSYS2 is not in `C:\msys64`. See [1.1](#11-get-a-c-compiler-one-time) and [1.3](#13-build). |
 | `install.cmd` says padmouse.exe was not found | Run `build.cmd` first. |
+
+### 6.1 Permission prompts cannot be used with padmouse
+
+When something asks for administrator rights, Windows shows the "Do you want to allow this app to make
+changes to your device?" prompt (User Account Control). While it is open, **padmouse cannot move the
+cursor, click or press keys**, even when installed as administrator. When the prompt closes, padmouse
+works again by itself.
+
+This is deliberate on Windows' part: the prompt runs on a separate, locked screen (the "secure
+desktop") that ignores input from every program, so malware cannot click "Yes" for itself. Only real
+input devices work there.
+
+**What to do:** answer the prompt with a real mouse, or with the keyboard: **Tab** moves between the
+buttons and **Enter** presses the selected one.
+
+**Why padmouse does not work around it:** the only way around it would be to turn off the secure
+desktop for these prompts, rebuild padmouse as a Windows "UIAccess" accessibility app, and sign it with
+your own certificate that Windows is told to trust. Each of those weakens your PC's security (fake
+prompts become easier, and anyone who obtained that certificate's key could make programs your PC
+trusts), so padmouse leaves this protection in place.
 
 ---
 
