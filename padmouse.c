@@ -18,6 +18,7 @@
 #include <setupapi.h>
 #include <winusb.h>
 #include <hidsdi.h>
+#include <mmsystem.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -66,6 +67,7 @@
 #define ID_EXIT  1
 #define ID_EDIT  2
 #define TIMER_INI 1
+#define TIMER_OSD 2
 
 static const struct { const char *name; int code; } BUTTONS[] = {
     {"A", BTN_A}, {"B", BTN_B}, {"X", BTN_X}, {"Y", BTN_Y},
@@ -117,8 +119,18 @@ typedef struct {
     int scroll_step, start_in_mouse_mode;
     int cursor_stick, scroll_stick; /* 0 = left, 1 = right, -1 = none */
     UCHAR led_mouse, led_controller;
+    int toggle_sound;
+    int overlay;            /* 0 = off, 1 = briefly after a toggle, 2 = always */
+    double overlay_seconds;
+    int overlay_pos;        /* index into OVERLAY_POSITIONS */
+    int overlay_font;       /* points */
     Action bind[NBUTTONS];
 } Settings;
+
+static const char *OVERLAY_POSITIONS[] = {
+    "bottom-right", "bottom-left", "top-right", "top-left", "bottom-center", "top-center",
+};
+#define NPOSITIONS ((int)(sizeof OVERLAY_POSITIONS / sizeof OVERLAY_POSITIONS[0]))
 
 static const GUID SW2_WINUSB_GUID = {0x6F13725E, 0xEF0E, 0x4FD3, {0xAE, 0x5F, 0xB2, 0xDE, 0x98, 0x9E, 0xC8, 0x25}};
 static const wchar_t *MATCH = L"vid_057e&pid_2069";
@@ -134,7 +146,16 @@ static FILETIME g_ini_time;
 static CRITICAL_SECTION g_cfg_lock;
 static Settings g_cfg_new;
 static volatile LONG g_cfg_ready;
-static Settings w_cfg; /* worker thread's copy */
+static Settings w_cfg;    /* worker thread's copy */
+static Settings g_ui_cfg; /* UI thread's copy */
+static volatile LONG g_connected;
+
+static HWND g_osd;
+static HFONT g_osd_font;
+static int g_osd_font_pt;
+static wchar_t g_osd_text[64];
+static COLORREF g_osd_accent;
+static void osd_refresh(int toggled);
 
 typedef struct {
     int neutral_x, neutral_y, max_x, max_y, min_x, min_y;
@@ -449,6 +470,11 @@ static void settings_defaults(Settings *s)
     s->scroll_stick = 1;
     s->led_mouse = DEF_LED_MOUSE;
     s->led_controller = DEF_LED_CONTROLLER;
+    s->toggle_sound = 1;
+    s->overlay = 1;
+    s->overlay_seconds = 2.0;
+    s->overlay_pos = 0;
+    s->overlay_font = 12;
     for (size_t i = 0; i < sizeof DEFAULT_BINDS / sizeof DEFAULT_BINDS[0]; i++)
         parse_action(DEFAULT_BINDS[i].action, &s->bind[button_index(DEFAULT_BINDS[i].button)]);
 }
@@ -523,6 +549,44 @@ static const char *apply_setting(Settings *s, const char *sec, const char *key, 
         else
             return "unknown setting";
         return NULL;
+    }
+    if (!_stricmp(sec, "overlay")) {
+        if (!_stricmp(key, "show")) {
+            if (!_stricmp(val, "off"))
+                s->overlay = 0;
+            else if (!_stricmp(val, "toggle"))
+                s->overlay = 1;
+            else if (!_stricmp(val, "always"))
+                s->overlay = 2;
+            else
+                return "use off, toggle or always";
+            return NULL;
+        }
+        if (!_stricmp(key, "seconds"))
+            return read_number(val, 0.5, 30, &s->overlay_seconds);
+        if (!_stricmp(key, "position")) {
+            for (int i = 0; i < NPOSITIONS; i++) {
+                if (!_stricmp(val, OVERLAY_POSITIONS[i])) {
+                    s->overlay_pos = i;
+                    return NULL;
+                }
+            }
+            return "use bottom-right, bottom-left, top-right, top-left, bottom-center or top-center";
+        }
+        if (!_stricmp(key, "font_size")) {
+            if (!(e = read_number(val, 8, 48, &v)))
+                s->overlay_font = (int)v;
+            return e;
+        }
+        return "unknown setting";
+    }
+    if (!_stricmp(sec, "sound")) {
+        if (!_stricmp(key, "toggle")) {
+            if (!(e = read_number(val, 0, 1, &v)))
+                s->toggle_sound = v != 0;
+            return e;
+        }
+        return "unknown setting";
     }
     if (!_stricmp(sec, "buttons")) {
         int i = button_index(key);
@@ -666,6 +730,8 @@ static void settings_reload(int show_errors, int only_if_changed)
     g_cfg_new = s;
     g_cfg_ready = 1;
     LeaveCriticalSection(&g_cfg_lock);
+    g_ui_cfg = s;
+    osd_refresh(0);
     if (show_errors && err[0]) {
         char msg[1200];
         snprintf(msg, sizeof msg, "padmouse.ini has problems; those lines were ignored:\n\n%s", err);
@@ -877,6 +943,51 @@ static void handle_report(PadState *s, const UCHAR *d, const PadCal *cal, double
     }
 }
 
+/* Two 50 ms notes as an in-memory WAV: rising for mouse mode, falling for controller mode. */
+static BYTE *g_sound[2];
+
+static void put16(BYTE *p, unsigned v) { p[0] = (BYTE)v; p[1] = (BYTE)(v >> 8); }
+static void put32(BYTE *p, unsigned v) { put16(p, v & 0xFFFF); put16(p + 2, v >> 16); }
+
+static BYTE *make_chirp(double f1, double f2)
+{
+    const int rate = 22050, half = rate / 20, n = 2 * half, ramp = rate / 400;
+    unsigned data = (unsigned)n * 2;
+    BYTE *w = malloc(44 + data);
+    short *smp;
+
+    if (!w)
+        return NULL;
+    memcpy(w, "RIFF", 4);
+    put32(w + 4, 36 + data);
+    memcpy(w + 8, "WAVEfmt ", 8);
+    put32(w + 16, 16);
+    put16(w + 20, 1);
+    put16(w + 22, 1);
+    put32(w + 24, (unsigned)rate);
+    put32(w + 28, (unsigned)rate * 2);
+    put16(w + 32, 2);
+    put16(w + 34, 16);
+    memcpy(w + 36, "data", 4);
+    put32(w + 40, data);
+    smp = (short *)(w + 44);
+    for (int i = 0; i < n; i++) {
+        int k = i % half;
+        double env = k < ramp ? (double)k / ramp : k > half - ramp ? (double)(half - k) / ramp : 1.0;
+        double f = i < half ? f1 : f2;
+        smp[i] = (short)(sin(2 * 3.14159265358979 * f * i / rate) * env * 0.25 * 32767);
+    }
+    return w;
+}
+
+static void play_mode_sound(LONG mode)
+{
+    if (g_sound[mode ? 1 : 0])
+        PlaySoundW((LPCWSTR)g_sound[mode ? 1 : 0], NULL, SND_MEMORY | SND_ASYNC | SND_NODEFAULT);
+}
+
+static LONG w_sounded_mode = -1; /* last mode a sound was played for; -1 = none yet */
+
 static void read_reports(HANDLE h, USHORT inlen, const PadCal *cal)
 {
     UCHAR *buf = calloc(1, inlen < 64 ? 64 : inlen);
@@ -885,6 +996,8 @@ static void read_reports(HANDLE h, USHORT inlen, const PadCal *cal)
     LARGE_INTEGER f;
     LONG shown_mode = -1;
     DWORD last_report = GetTickCount();
+    int led_ok = 1;
+    DWORD led_try = 0;
 
     if (!buf)
         return;
@@ -902,9 +1015,18 @@ static void read_reports(HANDLE h, USHORT inlen, const PadCal *cal)
         if (mode != shown_mode) {
             if (!mode)
                 release_all(&s);
-            set_led(mode ? w_cfg.led_mouse : w_cfg.led_controller);
-            PostMessageW(g_wnd, WM_MODE, 0, 0);
+            int toggled = w_sounded_mode != -1 && mode != w_sounded_mode;
+            if (toggled && w_cfg.toggle_sound)
+                play_mode_sound(mode);
+            w_sounded_mode = mode;
+            led_ok = set_led(mode ? w_cfg.led_mouse : w_cfg.led_controller);
+            led_try = GetTickCount();
+            PostMessageW(g_wnd, WM_MODE, (WPARAM)toggled, 0);
             shown_mode = mode;
+        } else if (!led_ok && GetTickCount() - led_try > 1000) {
+            /* another program (e.g. Dolphin) holds the controller's USB channel; retry until it lets go */
+            led_ok = set_led(mode ? w_cfg.led_mouse : w_cfg.led_controller);
+            led_try = GetTickCount();
         }
 
         ResetEvent(ov.hEvent);
@@ -929,7 +1051,17 @@ static void read_reports(HANDLE h, USHORT inlen, const PadCal *cal)
             handle_report(&s, pro, cal, (double)f.QuadPart);
         } else if (GetTickCount() - last_report > 1500) {
             break; /* reports in a format padmouse does not know: wake the controller up again */
+        } else {
+            continue;
         }
+        if (!g_connected) {
+            g_connected = 1;
+            PostMessageW(g_wnd, WM_MODE, 0, 0);
+        }
+    }
+    if (g_connected) {
+        g_connected = 0;
+        PostMessageW(g_wnd, WM_MODE, 0, 0);
     }
     release_all(&s);
     CloseHandle(ov.hEvent);
@@ -976,8 +1108,112 @@ static DWORD WINAPI worker(LPVOID arg)
 static void tray_update(int add)
 {
     g_nid.uFlags = NIF_ICON | NIF_TIP | NIF_MESSAGE;
-    wcscpy(g_nid.szTip, g_mouse_mode ? L"padmouse: MOUSE mode" : L"padmouse: controller mode");
+    wcscpy(g_nid.szTip, !g_connected ? L"padmouse: controller not connected"
+                        : g_mouse_mode ? L"padmouse: MOUSE mode" : L"padmouse: controller mode");
     Shell_NotifyIconW(add ? NIM_ADD : NIM_MODIFY, &g_nid);
+}
+
+static int screen_dpi(void)
+{
+    HDC dc = GetDC(NULL);
+    int dpi = dc ? GetDeviceCaps(dc, LOGPIXELSY) : 96;
+    if (dc)
+        ReleaseDC(NULL, dc);
+    return dpi > 0 ? dpi : 96;
+}
+
+static LRESULT CALLBACK osd_proc(HWND w, UINT msg, WPARAM wp, LPARAM lp)
+{
+    if (msg == WM_PAINT) {
+        PAINTSTRUCT ps;
+        HDC dc = BeginPaint(w, &ps);
+        RECT r, bar;
+        HBRUSH bg = CreateSolidBrush(RGB(24, 24, 28)), accent = CreateSolidBrush(g_osd_accent);
+        GetClientRect(w, &r);
+        FillRect(dc, &r, bg);
+        bar = r;
+        bar.right = bar.left + MulDiv(4, screen_dpi(), 96);
+        FillRect(dc, &bar, accent);
+        DeleteObject(bg);
+        DeleteObject(accent);
+        SetBkMode(dc, TRANSPARENT);
+        SetTextColor(dc, RGB(240, 240, 240));
+        if (g_osd_font)
+            SelectObject(dc, g_osd_font);
+        r.left = bar.right;
+        DrawTextW(dc, g_osd_text, -1, &r, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+        EndPaint(w, &ps);
+        return 0;
+    }
+    if (msg == WM_MOUSEACTIVATE)
+        return MA_NOACTIVATE;
+    return DefWindowProcW(w, msg, wp, lp);
+}
+
+/* Shows, updates or hides the status label according to the [overlay] settings. */
+static void osd_refresh(int toggled)
+{
+    const Settings *c = &g_ui_cfg;
+    int dpi, pad, x, y, w, h, m;
+    HDC dc;
+    SIZE sz;
+    RECT wa;
+    HRGN rgn;
+
+    if (!g_osd)
+        return;
+    if (c->overlay == 0) {
+        ShowWindow(g_osd, SW_HIDE);
+        return;
+    }
+    if (c->overlay == 1 && !toggled)
+        return;
+
+    dpi = screen_dpi();
+    if (!g_osd_font || g_osd_font_pt != c->overlay_font) {
+        if (g_osd_font)
+            DeleteObject(g_osd_font);
+        g_osd_font = CreateFontW(-MulDiv(c->overlay_font, dpi, 72), 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE,
+                                 DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY,
+                                 DEFAULT_PITCH, L"Segoe UI");
+        g_osd_font_pt = c->overlay_font;
+    }
+    if (!g_connected) {
+        wcscpy(g_osd_text, L"Controller not connected");
+        g_osd_accent = RGB(140, 140, 140);
+    } else if (g_mouse_mode) {
+        wcscpy(g_osd_text, L"Mouse mode");
+        g_osd_accent = RGB(80, 200, 120);
+    } else {
+        wcscpy(g_osd_text, L"Controller mode");
+        g_osd_accent = RGB(90, 150, 255);
+    }
+
+    dc = GetDC(g_osd);
+    SelectObject(dc, g_osd_font);
+    GetTextExtentPoint32W(dc, g_osd_text, (int)wcslen(g_osd_text), &sz);
+    ReleaseDC(g_osd, dc);
+    pad = MulDiv(10, dpi, 96);
+    m = MulDiv(16, dpi, 96);
+    w = sz.cx + 2 * pad + MulDiv(4, dpi, 96);
+    h = sz.cy + pad;
+    SystemParametersInfoW(SPI_GETWORKAREA, 0, &wa, 0);
+    switch (c->overlay_pos) {
+    case 1:  x = wa.left + m;                       y = wa.bottom - h - m; break;
+    case 2:  x = wa.right - w - m;                  y = wa.top + m;        break;
+    case 3:  x = wa.left + m;                       y = wa.top + m;        break;
+    case 4:  x = (wa.left + wa.right - w) / 2;      y = wa.bottom - h - m; break;
+    case 5:  x = (wa.left + wa.right - w) / 2;      y = wa.top + m;        break;
+    default: x = wa.right - w - m;                  y = wa.bottom - h - m; break;
+    }
+    SetWindowPos(g_osd, HWND_TOPMOST, x, y, w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+    rgn = CreateRoundRectRgn(0, 0, w + 1, h + 1, pad, pad);
+    SetWindowRgn(g_osd, rgn, TRUE);
+    InvalidateRect(g_osd, NULL, TRUE);
+    if (c->overlay == 1)
+        SetTimer(g_wnd, TIMER_OSD, (UINT)(c->overlay_seconds * 1000), NULL);
+    else
+        KillTimer(g_wnd, TIMER_OSD);
 }
 
 static void edit_settings(void)
@@ -1034,6 +1270,12 @@ static LRESULT CALLBACK wndproc(HWND w, UINT msg, WPARAM wp, LPARAM lp)
     }
     if (msg == WM_MODE) {
         tray_update(0);
+        osd_refresh((int)wp);
+        return 0;
+    }
+    if (msg == WM_TIMER && wp == TIMER_OSD) {
+        KillTimer(w, TIMER_OSD);
+        ShowWindow(g_osd, SW_HIDE);
         return 0;
     }
     if (msg == g_taskbar_created && msg != 0) {
@@ -1089,6 +1331,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show)
 
     (void)prev; (void)show;
     SetDllDirectoryW(L"");
+    SetProcessDPIAware();
     if (!is_elevated() && !(cmd && wcsstr(cmd, L"--from-task")) && start_task())
         return 0;
     mutex = CreateMutexW(NULL, TRUE, L"Local\\padmouse-single-instance");
@@ -1103,6 +1346,15 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show)
     wc.lpszClassName = L"padmouse";
     RegisterClassW(&wc);
     g_wnd = CreateWindowExW(WS_EX_TOOLWINDOW, L"padmouse", L"padmouse", WS_POPUP, 0, 0, 0, 0, NULL, NULL, inst, NULL);
+
+    wc.lpfnWndProc = osd_proc;
+    wc.lpszClassName = L"padmouse-osd";
+    wc.hCursor = LoadCursorW(NULL, (LPCWSTR)IDC_ARROW);
+    RegisterClassW(&wc);
+    g_osd = CreateWindowExW(WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
+                            L"padmouse-osd", L"padmouse status", WS_POPUP, 0, 0, 0, 0, NULL, NULL, inst, NULL);
+    if (g_osd)
+        SetLayeredWindowAttributes(g_osd, 0, 230, LWA_ALPHA);
     g_taskbar_created = RegisterWindowMessageW(L"TaskbarCreated");
     ChangeWindowMessageFilterEx(g_wnd, WM_TRAY, MSGFLT_ALLOW, NULL);
     ChangeWindowMessageFilterEx(g_wnd, g_taskbar_created, MSGFLT_ALLOW, NULL);
@@ -1114,6 +1366,8 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show)
     g_nid.uCallbackMessage = WM_TRAY;
     g_nid.hIcon = LoadIconW(NULL, (LPCWSTR)IDI_APPLICATION);
 
+    g_sound[1] = make_chirp(660, 990);
+    g_sound[0] = make_chirp(990, 660);
     InitializeCriticalSection(&g_cfg_lock);
     {
         DWORD n = GetModuleFileNameW(NULL, g_ini, MAX_PATH);

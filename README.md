@@ -101,7 +101,10 @@ Plug in the controller with a USB cable that carries data. Within a second or tw
 
 - **Start:** double-click the **padmouse** shortcut on the desktop. If it is already running, nothing
   new opens.
-- **Toggle mode:** press **Capture**. The lights change.
+- **Toggle mode:** press **Capture**. You get three signs of the new mode: a small label pops up in the
+  bottom-right corner for 2 seconds ("Mouse mode" / "Controller mode"), a short two-note sound plays
+  (rising = mouse mode, falling = controller mode), and the lights change. All three can be changed or
+  turned off; see [Configuration](#3-configuration).
 - **Tray icon:** padmouse shows a small icon in the notification area (you may need to click the `^`
   arrow to see it). Hover over it to see the mode and **left-click** it to toggle the mode.
   **Right-click** it for **Edit settings** and **Exit padmouse**.
@@ -233,6 +236,30 @@ left = Y, top = X). If two of them seem swapped on your controller, swap them in
 
 Each of the four lowest bits is one light, so any value from `0x0` (all off) to `0xf` (all on) works.
 
+While another program that talks to the controller directly is open (for example the Dolphin emulator),
+Windows lets only that program set the lights, so they do not change when you toggle. padmouse keeps
+trying once a second and the lights catch up as soon as that program closes. The label and the sound
+still show the mode in the meantime.
+
+### 3.5 `[overlay]`: on-screen status label
+
+| Setting | Default | What it does |
+|---|---|---|
+| `show` | `toggle` | `toggle` = pop up for a moment when the mode changes; `always` = stay on screen all the time (it then also shows "Controller not connected" when the controller is unplugged); `off` = never |
+| `seconds` | `2` | How long the label stays up after a toggle (0.5 to 30). Used with `show = toggle`. |
+| `position` | `bottom-right` | `bottom-right`, `bottom-left`, `top-right`, `top-left`, `bottom-center` or `top-center`. It sits just inside the screen edge, above the taskbar. |
+| `font_size` | `12` | Text size in points (8 to 48). |
+
+The label is click-through and never takes the keyboard focus, so it cannot get in the way of what you
+are doing. It shows on the main screen. If it does not show up over a game, switch the game to
+borderless or windowed mode.
+
+### 3.6 `[sound]`
+
+| Setting | Default | What it does |
+|---|---|---|
+| `toggle` | `1` | `1` = short two-note sound when the mode changes (rising = mouse mode, falling = controller mode); `0` = silent |
+
 ---
 
 ## 4. Start with Windows
@@ -264,6 +291,7 @@ is not touched; delete it yourself if you like.
 | Cursor stops working while a "Do you want to allow this app to make changes" prompt is open | Expected; see [6.1](#61-permission-prompts-cannot-be-used-with-padmouse). Answer the prompt with a real mouse or keyboard. |
 | Cursor stops working over Task Manager or other admin windows | padmouse is running without administrator rights. Use `install.cmd`, then start padmouse from the desktop shortcut. |
 | "padmouse is already running" | It is already in the tray. Right-click the tray icon → Exit padmouse first if you want to restart it. |
+| Lights do not change when toggling | Another program that talks to the controller directly (for example Dolphin) is open; see [3.4](#34-lights). The label and sound still show the mode. |
 | Cursor drifts by itself | Raise `deadzone` in `padmouse.ini` (for example to `0.18`). |
 | Too fast or too slow | Change `cursor_speed` in `padmouse.ini`, or Windows' pointer speed setting. |
 | A button does nothing | In mouse mode, only buttons listed under `[buttons]` in `padmouse.ini` do something. Check the spelling; padmouse shows a message for lines it cannot read. |
@@ -296,7 +324,8 @@ trusts), so padmouse leaves this protection in place.
 ## 7. Security and privacy
 
 - **No network code.** padmouse uses only these Windows libraries: `kernel32`, `advapi32` (to check
-  whether it runs as administrator), `user32`, `shell32`, `setupapi`, `hid`, `winusb` and the C runtime. It never connects to the internet or the local network,
+  whether it runs as administrator), `user32`, `gdi32` (to draw the status label), `shell32`, `winmm`
+  (to play the toggle sound), `setupapi`, `hid`, `winusb` and the C runtime. It never connects to the internet or the local network,
   and it never opens a port, so nobody can connect to it.
 - **Nothing is stored or sent.** padmouse only reads `padmouse.ini`; it writes no files, no logs and no
   registry settings. The installer creates only the Program Files folder, the scheduled task and the

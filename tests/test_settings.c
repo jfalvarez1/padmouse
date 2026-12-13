@@ -132,6 +132,38 @@ static void test_bad_file(void)
     DeleteFileW(g_ini);
 }
 
+static void test_overlay_and_sound(void)
+{
+    static const char text[] =
+        "[overlay]\n"                      /* 1 */
+        "show = always\n"                  /* 2 */
+        "seconds = 3.5\n"                  /* 3 */
+        "position = top-left\n"            /* 4 */
+        "font_size = 20\n"                 /* 5 */
+        "[sound]\n"                        /* 6 */
+        "toggle = 0\n"                     /* 7 */
+        "[overlay]\n"                      /* 8 */
+        "position = middle\n"              /* 9: bad */
+        "show = sometimes\n"               /* 10: bad */
+        "seconds = 99\n";                  /* 11: out of range */
+    Settings s;
+    char err[1024];
+
+    use_file(L"padmouse-test-missing2.ini");
+    DeleteFileW(g_ini);
+    settings_load(&s, err, sizeof err);
+    CHECK(s.overlay == 1 && s.overlay_seconds == 2.0 && s.overlay_pos == 0 && s.toggle_sound == 1);
+
+    use_file(L"padmouse-test-overlay.ini");
+    write_bytes(text, sizeof text - 1);
+    settings_load(&s, err, sizeof err);
+    CHECK(s.overlay == 2 && s.overlay_seconds == 3.5 && s.overlay_font == 20 && s.toggle_sound == 0);
+    CHECK(!strcmp(OVERLAY_POSITIONS[s.overlay_pos], "top-left"));
+    CHECK(strstr(err, "line 9:") && strstr(err, "line 10:") && strstr(err, "line 11:"));
+    CHECK(!strstr(err, "line 2:") && !strstr(err, "line 4:") && !strstr(err, "line 7:"));
+    DeleteFileW(g_ini);
+}
+
 static void test_encodings(void)
 {
     static const wchar_t utf16[] = L"\xFEFF[buttons]\r\nB = esc\r\n";
@@ -196,6 +228,7 @@ int main(int argc, char **argv)
     test_shipped_file(argv[1]);
     test_bad_file();
     test_encodings();
+    test_overlay_and_sound();
     test_unified_report();
     printf(fails ? "%d check(s) FAILED\n" : "all checks passed\n", fails);
     return fails != 0;
