@@ -282,8 +282,8 @@ This is deliberate on Windows' part: the prompt runs on a separate, locked scree
 desktop") that ignores input from every program, so malware cannot click "Yes" for itself. Only real
 input devices work there.
 
-**What to do:** answer the prompt with a real mouse, or with the keyboard: **Tab** moves between the
-buttons and **Enter** presses the selected one.
+**What to do:** answer the prompt with a real mouse, or with the keyboard: the **arrow keys** (or
+**Tab**) move between the buttons and **Enter** presses the selected one.
 
 **Why padmouse does not work around it:** the only way around it would be to turn off the secure
 desktop for these prompts, rebuild padmouse as a Windows "UIAccess" accessibility app, and sign it with
