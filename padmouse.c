@@ -57,7 +57,8 @@
 #define BTN_GL      0x0508
 #define BTN_C       0x0510
 
-#define REPORT_PRO   0x09
+#define REPORT_PRO     0x09 /* the format padmouse asks for */
+#define REPORT_UNIFIED 0x05 /* the format SDL-based programs (e.g. Dolphin) switch the controller to */
 #define TASK_NAME    L"padmouse"
 
 #define WM_TRAY  (WM_APP + 1)
@@ -768,6 +769,28 @@ static int pressed(const UCHAR *d, int btn)
     return (d[btn >> 8] & (btn & 0xFF)) != 0;
 }
 
+/* Unified (0x05) report byte/bit for each button, per SDL's HandleSwitchProUnifiedState. */
+static const struct { int btn; UCHAR byte, bit; } UNIFIED_BUTTONS[] = {
+    {BTN_Y, 5, 0x01}, {BTN_X, 5, 0x02}, {BTN_B, 5, 0x04}, {BTN_A, 5, 0x08},
+    {BTN_R, 5, 0x40}, {BTN_ZR, 5, 0x80},
+    {BTN_MINUS, 6, 0x01}, {BTN_PLUS, 6, 0x02}, {BTN_RSTICK, 6, 0x04}, {BTN_LSTICK, 6, 0x08},
+    {BTN_HOME, 6, 0x10}, {BTN_CAPTURE, 6, 0x20}, {BTN_C, 6, 0x40},
+    {BTN_DOWN, 7, 0x01}, {BTN_UP, 7, 0x02}, {BTN_RIGHT, 7, 0x04}, {BTN_LEFT, 7, 0x08},
+    {BTN_L, 7, 0x40}, {BTN_ZL, 7, 0x80},
+    {BTN_GR, 8, 0x01}, {BTN_GL, 8, 0x02},
+};
+
+/* Rewrites a unified (0x05) report into the 0x09 layout the rest of padmouse reads. */
+static void unified_to_pro(const UCHAR *u, UCHAR *p)
+{
+    memset(p, 0, 12);
+    p[0] = REPORT_PRO;
+    for (size_t i = 0; i < sizeof UNIFIED_BUTTONS / sizeof UNIFIED_BUTTONS[0]; i++)
+        if (u[UNIFIED_BUTTONS[i].byte] & UNIFIED_BUTTONS[i].bit)
+            p[UNIFIED_BUTTONS[i].btn >> 8] |= (UCHAR)(UNIFIED_BUTTONS[i].btn & 0xFF);
+    memcpy(p + 6, u + 11, 6);
+}
+
 /* Stick 0 = left (report bytes 6-8), 1 = right (bytes 9-11). */
 static double read_stick_pos(const UCHAR *d, const PadCal *cal, int which, double *x, double *y)
 {
@@ -896,9 +919,17 @@ static void read_reports(HANDLE h, USHORT inlen, const PadCal *cal)
         }
         if (!GetOverlappedResult(h, &ov, &got, FALSE))
             break;
-        last_report = GetTickCount();
-        if (got >= 12 && buf[0] == REPORT_PRO)
+        if (got >= 12 && buf[0] == REPORT_PRO) {
+            last_report = GetTickCount();
             handle_report(&s, buf, cal, (double)f.QuadPart);
+        } else if (got >= 17 && buf[0] == REPORT_UNIFIED) {
+            UCHAR pro[12];
+            last_report = GetTickCount();
+            unified_to_pro(buf, pro);
+            handle_report(&s, pro, cal, (double)f.QuadPart);
+        } else if (GetTickCount() - last_report > 1500) {
+            break; /* reports in a format padmouse does not know: wake the controller up again */
+        }
     }
     release_all(&s);
     CloseHandle(ov.hEvent);

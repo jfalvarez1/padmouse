@@ -330,13 +330,17 @@ on its second USB interface (which Windows already drives with its built-in WinU
 2. opens its WinUSB interface, reads the stick calibration from the controller's memory, sends the
    initialization sequence, sets the player lights, and closes the interface again so other programs can
    use it;
-3. reads the controller's input reports (about 250 per second) from its HID interface;
+3. reads the controller's input reports (about 250 per second) from its HID interface. It understands
+   both the report format it asks for (`0x09`) and the one that SDL-based programs such as the Dolphin
+   emulator switch the controller to (`0x05`), and the controller stays in that format after such a
+   program closes;
 4. in mouse mode, turns stick positions and button presses into mouse movement, wheel, clicks and key
    presses (as mapped in `padmouse.ini`) with the Windows `SendInput` function.
 
 padmouse checks once a second whether `padmouse.ini` has changed, and reloads it if so.
 
-If no input arrives for 1.5 seconds (for example after unplugging), padmouse starts again from step 1.
+If no usable input arrives for 1.5 seconds (for example after unplugging, or when another program
+switches the controller to a format padmouse does not know), padmouse starts again from step 1.
 
 When started without administrator rights and the installed task exists, `padmouse.exe` asks Windows to
 run the task and then exits, so the shortcut always ends up with the administrator copy.

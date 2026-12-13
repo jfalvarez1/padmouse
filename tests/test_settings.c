@@ -1,4 +1,4 @@
-/* Tests for padmouse.ini parsing. Build and run with tests\run.cmd. */
+/* Tests for padmouse.ini parsing and controller report decoding. Build and run with tests\run.cmd. */
 #define wWinMain padmouse_wWinMain_unused
 #include "../padmouse.c"
 
@@ -153,6 +153,37 @@ static void test_encodings(void)
     DeleteFileW(g_ini);
 }
 
+/* Each button set alone in a unified (0x05) report must come out as exactly that button in the
+   0x09 layout, and the stick bytes must move from 11..16 to 6..11. */
+static void test_unified_report(void)
+{
+    for (size_t i = 0; i < sizeof UNIFIED_BUTTONS / sizeof UNIFIED_BUTTONS[0]; i++) {
+        UCHAR u[64] = {0}, p[12];
+        int others = 0;
+        u[0] = REPORT_UNIFIED;
+        u[UNIFIED_BUTTONS[i].byte] = UNIFIED_BUTTONS[i].bit;
+        unified_to_pro(u, p);
+        for (int b = 0; b < NBUTTONS; b++)
+            if (BUTTONS[b].code != UNIFIED_BUTTONS[i].btn && pressed(p, BUTTONS[b].code))
+                others++;
+        CHECK(p[0] == REPORT_PRO && pressed(p, UNIFIED_BUTTONS[i].btn) && others == 0);
+    }
+    CHECK(sizeof UNIFIED_BUTTONS / sizeof UNIFIED_BUTTONS[0] == (size_t)NBUTTONS);
+    {
+        UCHAR u[64] = {0}, p[12];
+        u[0] = REPORT_UNIFIED;
+        for (int k = 0; k < 6; k++)
+            u[11 + k] = (UCHAR)(0xA0 + k);
+        u[5] = 0x40;
+        u[7] = 0x40;
+        u[6] = 0x20 | 0x08;
+        unified_to_pro(u, p);
+        CHECK(memcmp(p + 6, u + 11, 6) == 0);
+        CHECK(pressed(p, BTN_R) && pressed(p, BTN_L) && pressed(p, BTN_CAPTURE) && pressed(p, BTN_LSTICK));
+        CHECK(!pressed(p, BTN_ZR) && !pressed(p, BTN_ZL) && !pressed(p, BTN_HOME));
+    }
+}
+
 int main(int argc, char **argv)
 {
     if (argc < 2) {
@@ -165,6 +196,7 @@ int main(int argc, char **argv)
     test_shipped_file(argv[1]);
     test_bad_file();
     test_encodings();
+    test_unified_report();
     printf(fails ? "%d check(s) FAILED\n" : "all checks passed\n", fails);
     return fails != 0;
 }
