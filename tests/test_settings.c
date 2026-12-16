@@ -1,6 +1,6 @@
-/* Tests for padmouse.ini parsing and controller report decoding. Build and run with tests\run.cmd. */
-#define wWinMain padmouse_wWinMain_unused
-#include "../padmouse.c"
+/* Tests for switch2mouse.ini parsing and controller report decoding. Build and run with tests\run.cmd. */
+#define wWinMain switch2mouse_wWinMain_unused
+#include "../switch2mouse.c"
 
 static int fails;
 #define CHECK(cond) do { if (!(cond)) { printf("FAIL line %d: %s\n", __LINE__, #cond); fails++; } } while (0)
@@ -65,7 +65,7 @@ static void test_missing_file(void)
 {
     Settings s;
     char err[1024];
-    use_file(L"padmouse-test-missing.ini");
+    use_file(L"switch2mouse-test-missing.ini");
     DeleteFileW(g_ini);
     settings_load(&s, err, sizeof err);
     CHECK(err[0] == 0);
@@ -118,7 +118,7 @@ static void test_bad_file(void)
         "[weird\r\n";                      /* 15: missing ] */
     Settings s;
     char err[1024];
-    use_file(L"padmouse-test-bad.ini");
+    use_file(L"switch2mouse-test-bad.ini");
     write_bytes(text, sizeof text - 1);
     settings_load(&s, err, sizeof err);
     CHECK(s.speed == 900);
@@ -151,12 +151,12 @@ static void test_overlay_and_sound(void)
     Settings s;
     char err[1024];
 
-    use_file(L"padmouse-test-missing2.ini");
+    use_file(L"switch2mouse-test-missing2.ini");
     DeleteFileW(g_ini);
     settings_load(&s, err, sizeof err);
     CHECK(s.overlay == 1 && s.overlay_seconds == 2.0 && s.overlay_pos == 0 && s.toggle_sound == 1);
 
-    use_file(L"padmouse-test-overlay.ini");
+    use_file(L"switch2mouse-test-overlay.ini");
     write_bytes(text, sizeof text - 1);
     settings_load(&s, err, sizeof err);
     CHECK(s.overlay == 2 && s.overlay_seconds == 3.5 && s.overlay_font == 20 && s.toggle_sound == 0);
@@ -173,14 +173,14 @@ static void test_encodings(void)
     Settings s;
     char err[1024];
 
-    use_file(L"padmouse-test-utf16.ini");
+    use_file(L"switch2mouse-test-utf16.ini");
     write_bytes(utf16, sizeof utf16 - sizeof utf16[0]);
     settings_load(&s, err, sizeof err);
     CHECK(err[0] == 0);
     CHECK(bound(&s, "B")->nkeys == 1 && bound(&s, "B")->keys[0] == VK_ESCAPE && count_bound(&s) == 1);
     DeleteFileW(g_ini);
 
-    use_file(L"padmouse-test-utf8.ini");
+    use_file(L"switch2mouse-test-utf8.ini");
     write_bytes(utf8bom, sizeof utf8bom - 1);
     settings_load(&s, err, sizeof err);
     CHECK(err[0] == 0 && s.speed == 1234 && count_bound(&s) == 5);
@@ -221,7 +221,7 @@ static void test_unified_report(void)
 int main(int argc, char **argv)
 {
     if (argc < 2) {
-        printf("usage: test_settings <path to padmouse.ini>\n");
+        printf("usage: test_settings <path to switch2mouse.ini>\n");
         return 2;
     }
     GetTempPathW(MAX_PATH, tmpdir);

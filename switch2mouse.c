@@ -1,7 +1,7 @@
-/* padmouse: Switch 2 Pro Controller (USB) as a mouse.
+/* switch2mouse: Switch 2 Pro Controller (USB) as a mouse.
    Default: left stick = cursor, right stick = scroll, B = left click, A = right click,
    R = middle click, left stick click = Ctrl+click, Capture = toggle mouse/controller mode.
-   Settings and button mapping are read from padmouse.ini next to the exe.
+   Settings and button mapping are read from switch2mouse.ini next to the exe.
    USB init byte sequences and report layout follow SDL's src/joystick/hidapi/SDL_hidapi_switch2.c (zlib license). */
 #define WIN32_LEAN_AND_MEAN
 #ifndef _WIN32_WINNT
@@ -25,7 +25,7 @@
 #include <string.h>
 #include <wchar.h>
 
-/* Defaults, used when padmouse.ini is missing or leaves a setting out. */
+/* Defaults, used when switch2mouse.ini is missing or leaves a setting out. */
 #define DEF_SPEED          1600.0 /* cursor pixels per second at full tilt */
 #define DEF_CURVE          2.0    /* 1 = linear, higher = finer control near center */
 #define DEF_DEADZONE       0.12   /* fraction of stick travel ignored around center */
@@ -58,9 +58,9 @@
 #define BTN_GL      0x0508
 #define BTN_C       0x0510
 
-#define REPORT_PRO     0x09 /* the format padmouse asks for */
+#define REPORT_PRO     0x09 /* the format switch2mouse asks for */
 #define REPORT_UNIFIED 0x05 /* the format SDL-based programs (e.g. Dolphin) switch the controller to */
-#define TASK_NAME    L"padmouse"
+#define TASK_NAME    L"switch2mouse"
 
 #define WM_TRAY  (WM_APP + 1)
 #define WM_MODE  (WM_APP + 2)
@@ -647,7 +647,7 @@ static void trim(char **s)
         *--e = 0;
 }
 
-/* Loads padmouse.ini over the defaults. Returns problems as text in err (empty if none). */
+/* Loads switch2mouse.ini over the defaults. Returns problems as text in err (empty if none). */
 static void settings_load(Settings *s, char *err, size_t errlen)
 {
     char *text, *line, *next, section[32] = "";
@@ -735,8 +735,8 @@ static void settings_reload(int show_errors, int only_if_changed)
     osd_refresh(0);
     if (show_errors && err[0]) {
         char msg[1200];
-        snprintf(msg, sizeof msg, "padmouse.ini has problems; those lines were ignored:\n\n%s", err);
-        MessageBoxA(g_wnd, msg, "padmouse", MB_ICONWARNING);
+        snprintf(msg, sizeof msg, "switch2mouse.ini has problems; those lines were ignored:\n\n%s", err);
+        MessageBoxA(g_wnd, msg, "switch2mouse", MB_ICONWARNING);
     }
     busy = 0;
 }
@@ -847,7 +847,7 @@ static const struct { int btn; UCHAR byte, bit; } UNIFIED_BUTTONS[] = {
     {BTN_GR, 8, 0x01}, {BTN_GL, 8, 0x02},
 };
 
-/* Rewrites a unified (0x05) report into the 0x09 layout the rest of padmouse reads. */
+/* Rewrites a unified (0x05) report into the 0x09 layout the rest of switch2mouse reads. */
 static void unified_to_pro(const UCHAR *u, UCHAR *p)
 {
     memset(p, 0, 12);
@@ -1051,7 +1051,7 @@ static void read_reports(HANDLE h, USHORT inlen, const PadCal *cal)
             unified_to_pro(buf, pro);
             handle_report(&s, pro, cal, (double)f.QuadPart);
         } else if (GetTickCount() - last_report > 1500) {
-            break; /* reports in a format padmouse does not know: wake the controller up again */
+            break; /* reports in a format switch2mouse does not know: wake the controller up again */
         } else {
             continue;
         }
@@ -1109,8 +1109,8 @@ static DWORD WINAPI worker(LPVOID arg)
 static void tray_update(int add)
 {
     g_nid.uFlags = NIF_ICON | NIF_TIP | NIF_MESSAGE;
-    wcscpy(g_nid.szTip, !g_connected ? L"padmouse: controller not connected"
-                        : g_mouse_mode ? L"padmouse: MOUSE mode" : L"padmouse: controller mode");
+    wcscpy(g_nid.szTip, !g_connected ? L"switch2mouse: controller not connected"
+                        : g_mouse_mode ? L"switch2mouse: MOUSE mode" : L"switch2mouse: controller mode");
     Shell_NotifyIconW(add ? NIM_ADD : NIM_MODIFY, &g_nid);
 }
 
@@ -1225,9 +1225,9 @@ static void edit_settings(void)
     UINT n = GetSystemDirectoryW(sys, MAX_PATH);
 
     if (GetFileAttributesW(g_ini) == INVALID_FILE_ATTRIBUTES) {
-        MessageBoxW(g_wnd, L"padmouse.ini was not found next to padmouse.exe, so the built-in defaults are in use.\n\n"
-                           L"Copy padmouse.ini from the padmouse download next to padmouse.exe, or run install.cmd again.",
-                    L"padmouse", MB_ICONINFORMATION);
+        MessageBoxW(g_wnd, L"switch2mouse.ini was not found next to switch2mouse.exe, so the built-in defaults are in use.\n\n"
+                           L"Copy switch2mouse.ini from the switch2mouse download next to switch2mouse.exe, or run install.cmd again.",
+                    L"switch2mouse", MB_ICONINFORMATION);
         return;
     }
     if (n == 0 || n >= MAX_PATH)
@@ -1253,7 +1253,7 @@ static LRESULT CALLBACK wndproc(HWND w, UINT msg, WPARAM wp, LPARAM lp)
             int cmd;
             AppendMenuW(m, MF_STRING, ID_EDIT, L"Edit settings");
             AppendMenuW(m, MF_SEPARATOR, 0, NULL);
-            AppendMenuW(m, MF_STRING, ID_EXIT, L"Exit padmouse");
+            AppendMenuW(m, MF_STRING, ID_EXIT, L"Exit switch2mouse");
             GetCursorPos(&p);
             SetForegroundWindow(w);
             cmd = TrackPopupMenu(m, TPM_RETURNCMD | TPM_RIGHTBUTTON, p.x, p.y, 0, w, NULL);
@@ -1335,25 +1335,25 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show)
     SetProcessDPIAware();
     if (!is_elevated() && !(cmd && wcsstr(cmd, L"--from-task")) && start_task())
         return 0;
-    mutex = CreateMutexW(NULL, TRUE, L"Local\\padmouse-single-instance");
+    mutex = CreateMutexW(NULL, TRUE, L"Local\\switch2mouse-single-instance");
     if (!mutex || GetLastError() == ERROR_ALREADY_EXISTS) {
-        MessageBoxW(NULL, L"padmouse is already running (see the tray icon).", L"padmouse", MB_ICONINFORMATION);
+        MessageBoxW(NULL, L"switch2mouse is already running (see the tray icon).", L"switch2mouse", MB_ICONINFORMATION);
         return 0;
     }
 
     memset(&wc, 0, sizeof wc);
     wc.lpfnWndProc = wndproc;
     wc.hInstance = inst;
-    wc.lpszClassName = L"padmouse";
+    wc.lpszClassName = L"switch2mouse";
     RegisterClassW(&wc);
-    g_wnd = CreateWindowExW(WS_EX_TOOLWINDOW, L"padmouse", L"padmouse", WS_POPUP, 0, 0, 0, 0, NULL, NULL, inst, NULL);
+    g_wnd = CreateWindowExW(WS_EX_TOOLWINDOW, L"switch2mouse", L"switch2mouse", WS_POPUP, 0, 0, 0, 0, NULL, NULL, inst, NULL);
 
     wc.lpfnWndProc = osd_proc;
-    wc.lpszClassName = L"padmouse-osd";
+    wc.lpszClassName = L"switch2mouse-osd";
     wc.hCursor = LoadCursorW(NULL, (LPCWSTR)IDC_ARROW);
     RegisterClassW(&wc);
     g_osd = CreateWindowExW(WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
-                            L"padmouse-osd", L"padmouse status", WS_POPUP, 0, 0, 0, 0, NULL, NULL, inst, NULL);
+                            L"switch2mouse-osd", L"switch2mouse status", WS_POPUP, 0, 0, 0, 0, NULL, NULL, inst, NULL);
     if (g_osd)
         SetLayeredWindowAttributes(g_osd, 0, 230, LWA_ALPHA);
     g_taskbar_created = RegisterWindowMessageW(L"TaskbarCreated");
@@ -1373,10 +1373,10 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show)
     {
         DWORD n = GetModuleFileNameW(NULL, g_ini, MAX_PATH);
         wchar_t *slash = wcsrchr(g_ini, L'\\');
-        if (n == 0 || n >= MAX_PATH || !slash || (size_t)(slash - g_ini) + 14 >= MAX_PATH)
+        if (n == 0 || n >= MAX_PATH || !slash || (size_t)(slash - g_ini) + 18 >= MAX_PATH)
             g_ini[0] = 0;
         else
-            wcscpy(slash + 1, L"padmouse.ini");
+            wcscpy(slash + 1, L"switch2mouse.ini");
     }
     ini_changed();
     settings_reload(1, 0);

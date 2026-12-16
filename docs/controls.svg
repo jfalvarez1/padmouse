@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 1080" width="1240" height="1080" role="img" aria-label="padmouse default controls">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 1080" width="1240" height="1080" role="img" aria-label="switch2mouse default controls">
 <rect x="0" y="0" width="1240" height="1080" rx="16" fill="#ffffff" stroke="#d0d7de"/>
-<text x="40.0" y="52.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="26" font-weight="600" fill="#1f2328" text-anchor="start" xml:space="preserve">padmouse: default controls</text>
+<text x="40.0" y="52.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="26" font-weight="600" fill="#1f2328" text-anchor="start" xml:space="preserve">switch2mouse: default controls</text>
 <text x="40.0" y="82.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" fill="#57606a" text-anchor="start" xml:space="preserve">Mouse mode. In controller mode only Capture does anything; games see the controller as usual.</text>
 <g transform="translate(0,-110)">
 <path d="M 450 300 H 790 Q 840 300 850 350 L 880 530 Q 888 585 840 590 Q 805 592 785 555 L 755 500 H 485 L 455 555 Q 435 592 400 590 Q 352 585 360 530 L 390 350 Q 400 300 450 300 Z" fill="#f1f3f5" stroke="#4b5563" stroke-width="2"/>
@@ -82,7 +82,7 @@
 <text x="40.0" y="610.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#57606a" text-anchor="start" xml:space="preserve">Gray buttons are free: ZL, L, ZR, X, Y, D-pad, −, +, C, Home, and the back buttons GL and GR. A dot marks the button a line belongs to.</text>
 <rect x="30" y="640" width="1180" height="410" rx="12" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1.5"/>
 <text x="54.0" y="676.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="19" font-weight="600" fill="#1f2328" text-anchor="start" xml:space="preserve">How to change it</text>
-<text x="54.0" y="704.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328" text-anchor="start" xml:space="preserve">Right-click the padmouse tray icon → Edit settings. Change padmouse.ini, save, and padmouse</text>
+<text x="54.0" y="704.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328" text-anchor="start" xml:space="preserve">Right-click the switch2mouse tray icon → Edit settings. Change switch2mouse.ini, save, and switch2mouse</text>
 <text x="54.0" y="726.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328" text-anchor="start" xml:space="preserve">picks it up within a second. Each line is  button = action.</text>
 <rect x="54" y="744" width="586" height="282" rx="8" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5"/>
 <text x="70.0" y="770.0" font-family="Consolas, Menlo, monospace" font-size="14" fill="#1f2328" text-anchor="start" xml:space="preserve">[buttons]</text>

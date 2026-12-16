@@ -1,4 +1,4 @@
-"""Draws docs/controls.svg: a generic controller outline labelled with padmouse's default mapping.
+"""Draws docs/controls.svg: a generic controller outline labelled with switch2mouse's default mapping.
 
 The outline is an original, generic gamepad shape, not a drawing of any real product.
 Run:  python docs/make_controls_svg.py
@@ -67,7 +67,7 @@ def button_colours(kind):
 
 # ---- page -------------------------------------------------------------------------------
 svg.append(f'<rect x="0" y="0" width="{W}" height="{H}" rx="16" fill="#ffffff" stroke="#d0d7de"/>')
-text(40, 52, "padmouse: default controls", 26, bold=True)
+text(40, 52, "switch2mouse: default controls", 26, bold=True)
 text(40, 82, "Mouse mode. In controller mode only Capture does anything; games see the controller as usual.", 15,
      "#57606a")
 
@@ -79,7 +79,7 @@ svg.append('<path d="M 450 300 H 790 Q 840 300 850 350 L 880 530 Q 888 585 840 5
            'fill="#f1f3f5" stroke="#4b5563" stroke-width="2"/>')
 BODY = (352, 300 + OFF, 888, 592 + OFF)
 
-# buttons: name -> kind (the default mapping in padmouse.ini)
+# buttons: name -> kind (the default mapping in switch2mouse.ini)
 b = {"ZL": "free", "L": "free", "ZR": "free", "R": "mouse", "LSTICK": "move", "RSTICK": "move",
      "DPAD": "free", "A": "mouse", "B": "mouse", "X": "free", "Y": "free", "MINUS": "free", "PLUS": "free",
      "CAPTURE": "mode", "HOME": "free", "C": "free"}
@@ -166,7 +166,7 @@ text(40, ly + 30, "Gray buttons are free: ZL, L, ZR, X, Y, D-pad, −, +, C, Hom
 cy0 = 640
 rect(30, cy0, W - 30, H - 30, "#f6f8fa", "#d0d7de", 12, name="callout")
 text(54, cy0 + 36, "How to change it", 19, bold=True, owner="callout")
-text(54, cy0 + 64, "Right-click the padmouse tray icon → Edit settings. Change padmouse.ini, save, and padmouse", 15,
+text(54, cy0 + 64, "Right-click the switch2mouse tray icon → Edit settings. Change switch2mouse.ini, save, and switch2mouse", 15,
      owner="callout")
 text(54, cy0 + 86, "picks it up within a second. Each line is  button = action.", 15, owner="callout")
 code = [
@@ -300,7 +300,7 @@ if problems:
 out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "controls.svg")
 with open(out, "w", encoding="utf-8", newline="\n") as fh:
     fh.write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" '
-             f'role="img" aria-label="padmouse default controls">\n')
+             f'role="img" aria-label="switch2mouse default controls">\n')
     fh.write("\n".join(svg))
     fh.write("\n</svg>\n")
 print(f"PASS: {len(leaders)} leader lines, {len(texts)} text items, wrote {out}")
