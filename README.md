@@ -2,7 +2,7 @@
 
 Use a **Nintendo Switch 2 Pro Controller** (wired, USB) as a mouse on Windows, without Steam.
 One small C file, a settings file and two short install scripts. No drivers to install, no network
-access, nothing runs in the background except switch2mouse itself (about 110 KB, most of it icons).
+access, nothing runs in the background except switch2mouse itself (about 100 KB, most of it icons).
 
 | Control | In mouse mode (default settings) |
 |---|---|
@@ -24,10 +24,10 @@ The drawing is a generic controller outline, not a picture of any real product. 
 
 In **controller mode** switch2mouse does nothing with your input, so games read the controller as usual.
 The controller's player lights show the mode: **all four lit = mouse mode**, **one lit = controller mode**.
-So does the tray icon: a **green** stick cap with a pointer in mouse mode, a **blue** cap in controller mode
-and a **grey** ring when no controller is connected.
+So does the tray icon: a **green controller with a mouse pointer** in mouse mode, a **blue controller without
+one** in controller mode, and a **grey outline** of a controller when none is connected.
 
-![switch2mouse icons: the program icon, a white mouse pointer over a green thumbstick cap on a dark rounded square, and the three tray icons on a light and a dark taskbar](icon/preview.png)
+![switch2mouse icons: the program icon, a green gamepad with a big white mouse pointer, and the three tray icons on a light and a dark taskbar](icon/preview.png)
 
 The icons are drawn by `icon/make_icons.ps1`; run
 `powershell -NoProfile -ExecutionPolicy Bypass -File icon\make_icons.ps1` after changing them.
@@ -121,8 +121,8 @@ Plug in the controller with a USB cable that carries data. Within a second or tw
   (rising = mouse mode, falling = controller mode), and the lights change. All three can be changed or
   turned off; see [Configuration](#3-configuration).
 - **Tray icon:** switch2mouse shows a small icon in the notification area (you may need to click the `^`
-  arrow to see it). Its colour shows the mode (green = mouse, blue = controller, grey ring = not
-  connected); hover over it for the same in words, and **left-click** it to toggle the mode.
+  arrow to see it). It shows the mode (green with a pointer = mouse, blue = controller, grey outline =
+  not connected); hover over it for the same in words, and **left-click** it to toggle the mode.
   **Right-click** it for **Edit settings**, **Start at sign-in** and **Exit switch2mouse**.
 - **Unplugging:** you can unplug and replug the controller at any time; switch2mouse wakes it up again
   automatically.

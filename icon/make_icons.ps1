@@ -1,13 +1,13 @@
 # Draws the switch2mouse icons. Run it again after changing the design:
 #   powershell -NoProfile -ExecutionPolicy Bypass -File icon\make_icons.ps1
 # It writes, next to this script:
-#   switch2mouse.ico     the program's icon (exe and desktop shortcut): a mouse pointer over a thumbstick cap
-#   tray-mouse.ico       tray, mouse mode: green cap with the pointer
-#   tray-controller.ico  tray, controller mode: blue cap without the pointer (the mouse is off)
-#   tray-off.ico         tray, controller not connected: grey ring
+#   switch2mouse.ico     the program's icon (exe and desktop shortcut): the mouse-mode controller
+#   tray-mouse.ico       tray, mouse mode: green controller with a big mouse pointer in front of it
+#   tray-controller.ico  tray, controller mode: blue controller, no pointer (the mouse is off)
+#   tray-off.ico         tray, controller not connected: grey outline of the controller
 #   preview.png          all of them, at real size and enlarged, on a light and a dark taskbar
 # The colours match the on-screen label: green = mouse mode, blue = controller mode, grey = not connected.
-# The design is an original shape, not a picture of any real product.
+# The controller is a generic gamepad shape, not a picture of any real product.
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 
@@ -24,25 +24,81 @@ function Get-Shade([Drawing.Color]$c, [double]$f) {
         [int]($c.B + ($t - $c.B) * $f))
 }
 
-# Everything is designed on a 32 x 32 grid; $u is the size of one grid unit in pixels.
+# Everything is designed on a 32 x 32 grid; $u is the size of one grid unit in pixels. Edges that
+# should be sharp at 16 px sit on even grid lines (one pixel = two units there).
 function Get-Box([double]$cx, [double]$cy, [double]$r, [double]$u) {
     [Drawing.RectangleF]::new([float](($cx - $r) * $u), [float](($cy - $r) * $u), [float](2 * $r * $u), [float](2 * $r * $u))
 }
 
-function New-RoundRect([double]$x, [double]$y, [double]$w, [double]$h, [double]$r, [double]$u) {
+# Outline of the gamepad: its right half as a chain of Bezier curves (start point, then two control
+# points and an end point per curve), clockwise from the top centre. The left half is its mirror image.
+$PadRight = @(
+    16, 6,
+    18, 6, 20, 6, 22, 6,                    # top edge
+    26.5, 6, 28.6, 7.4, 29.4, 10.5,         # shoulder
+    30.4, 14.5, 31.3, 19.5, 30.7, 22.6,     # outer side of the grip
+    30.1, 25.6, 26.6, 26.4, 24.7, 24,       # bottom of the grip
+    23.4, 22.3, 22.4, 19.6, 20.2, 19.6,     # inner side of the grip
+    18.7, 19.6, 17.5, 19.6, 16, 19.6        # bottom edge between the grips
+)
+
+function New-PadPath([double]$u) {
+    $n = $PadRight.Count / 2
+    $pts = New-Object 'Drawing.PointF[]' (2 * $n - 1)
+    for ($i = 0; $i -lt $n; $i++) {
+        $pts[$i] = [Drawing.PointF]::new([float]($PadRight[2 * $i] * $u), [float]($PadRight[2 * $i + 1] * $u))
+    }
+    for ($i = 1; $i -lt $n; $i++) {
+        $j = $n - 1 - $i
+        $pts[$n - 1 + $i] = [Drawing.PointF]::new([float]((32 - $PadRight[2 * $j]) * $u), [float]($PadRight[2 * $j + 1] * $u))
+    }
     $p = [Drawing.Drawing2D.GraphicsPath]::new()
-    $x *= $u; $y *= $u; $w *= $u; $h *= $u; $d = 2 * $r * $u
-    $p.AddArc([float]$x, [float]$y, [float]$d, [float]$d, [float]180, [float]90)
-    $p.AddArc([float]($x + $w - $d), [float]$y, [float]$d, [float]$d, [float]270, [float]90)
-    $p.AddArc([float]($x + $w - $d), [float]($y + $h - $d), [float]$d, [float]$d, [float]0, [float]90)
-    $p.AddArc([float]$x, [float]($y + $h - $d), [float]$d, [float]$d, [float]90, [float]90)
+    $p.AddBeziers($pts)
     $p.CloseFigure()
     $p
 }
 
-# Classic mouse pointer with its tip at (x, y) and height h, in grid units.
+# D-pad on the left, face buttons on the right, and thumbsticks between them at larger sizes.
+function Add-PadParts($g, [Drawing.Color]$c, [double]$u, [int]$size, [bool]$sticks) {
+    $br = [Drawing.SolidBrush]::new($c)
+    if ($size -lt 32) { $t = 2.0; $l = 3.0 } else { $t = 2.5; $l = 3.5 }   # one-pixel arms at 16 px
+    $g.FillRectangle($br, [float]((9 - $t / 2) * $u), [float]((13 - $l) * $u), [float]($t * $u), [float](2 * $l * $u))
+    $g.FillRectangle($br, [float]((9 - $l) * $u), [float]((13 - $t / 2) * $u), [float](2 * $l * $u), [float]($t * $u))
+    if ($size -lt 24) {
+        $g.FillEllipse($br, (Get-Box 21 15 1.25 $u)); $g.FillEllipse($br, (Get-Box 25 11 1.25 $u))
+    } else {
+        foreach ($d in @(@(0, -2.8), @(2.8, 0), @(0, 2.8), @(-2.8, 0))) {
+            $g.FillEllipse($br, (Get-Box (23 + $d[0]) (13 + $d[1]) 1.35 $u))
+        }
+    }
+    if ($sticks) { foreach ($x in 12.8, 19.2) { $g.FillEllipse($br, (Get-Box $x 16.6 1.8 $u)) } }
+    $br.Dispose()
+}
+
+# The gamepad in colour $c: filled with a dark edge (shows on light and dark taskbars), or as a hollow outline.
+function Add-Pad($g, [Drawing.Color]$c, [double]$u, [int]$size, [bool]$filled) {
+    $p = New-PadPath $u
+    if ($filled) {
+        $br = [Drawing.Drawing2D.LinearGradientBrush]::new([Drawing.RectangleF]::new(0, [float](4 * $u), [float](32 * $u), [float](24 * $u)),
+            (Get-Shade $c 0.28), (Get-Shade $c -0.20), [float]90)
+        $g.FillPath($br, $p); $br.Dispose()
+        $pen = [Drawing.Pen]::new((Get-Shade $c -0.55), [float][Math]::Max(1.0, 1.0 * $u))
+        $pen.LineJoin = [Drawing.Drawing2D.LineJoin]::Round
+        $g.DrawPath($pen, $p); $pen.Dispose()
+        Add-PadParts $g (Get-Shade $c -0.62) $u $size ($size -ge 40)
+    } else {
+        $pen = [Drawing.Pen]::new($c, [float][Math]::Max(1.0, 1.8 * $u))
+        $pen.LineJoin = [Drawing.Drawing2D.LineJoin]::Round
+        $g.DrawPath($pen, $p); $pen.Dispose()
+        Add-PadParts $g $c $u $size $false
+    }
+    $p.Dispose()
+}
+
+# Mouse pointer with its tip at (x, y) and height h, in grid units. Wider and with a thicker tail than
+# the usual pointer, so it still reads at 16 px.
 function New-Arrow([double]$x, [double]$y, [double]$h, [double]$u) {
-    $shape = 0, 0, 0, 0.80, 0.19, 0.63, 0.30, 0.92, 0.43, 0.86, 0.32, 0.58, 0.56, 0.58
+    $shape = 0, 0, 0, 0.76, 0.20, 0.60, 0.33, 0.90, 0.49, 0.83, 0.37, 0.55, 0.63, 0.55
     $pts = New-Object 'Drawing.PointF[]' 7
     for ($i = 0; $i -lt 7; $i++) {
         $pts[$i] = [Drawing.PointF]::new([float](($x + $shape[2 * $i] * $h) * $u), [float](($y + $shape[2 * $i + 1] * $h) * $u))
@@ -52,31 +108,25 @@ function New-Arrow([double]$x, [double]$y, [double]$h, [double]$u) {
     $p
 }
 
-# Thumbstick cap: a lit disc with a concave top and a dark edge that shows on light and dark taskbars.
-function Add-Cap($g, [double]$cx, [double]$cy, [double]$r, [Drawing.Color]$c, [double]$u, [int]$size) {
-    $box = Get-Box $cx $cy $r $u
-    $br = [Drawing.Drawing2D.LinearGradientBrush]::new($box, (Get-Shade $c 0.30), (Get-Shade $c -0.25), [float]45)
-    $g.FillEllipse($br, $box); $br.Dispose()
-    if ($size -ge 24) {
-        $inner = Get-Box $cx $cy ($r * 0.62) $u
-        $br = [Drawing.Drawing2D.LinearGradientBrush]::new($inner, (Get-Shade $c -0.22), (Get-Shade $c 0.18), [float]45)
-        $g.FillEllipse($br, $inner); $br.Dispose()
-    }
-    $pen = [Drawing.Pen]::new((Get-Shade $c -0.50), [float][Math]::Max(1.0, 0.9 * $u))
-    $g.DrawEllipse($pen, $box); $pen.Dispose()
-}
-
 function Add-Arrow($g, [double]$x, [double]$y, [double]$h, [double]$u, [int]$size) {
     if ($size -ge 32) {
-        $shadow = New-Arrow ($x + 0.7) ($y + 1.1) $h $u
-        $br = [Drawing.SolidBrush]::new([Drawing.Color]::FromArgb(80, 0, 0, 0))
+        $shadow = New-Arrow ($x + 0.6) ($y + 0.9) $h $u
+        $br = [Drawing.SolidBrush]::new([Drawing.Color]::FromArgb(90, 0, 0, 0))
         $g.FillPath($br, $shadow); $br.Dispose(); $shadow.Dispose()
     }
     $p = New-Arrow $x $y $h $u
+    if ($size -lt 24) {
+        # Below 24 px, smoothing turns the pointer's one-pixel outline grey; drawn without it, it stays a
+        # sharp black edge round a white pointer, like the real one.
+        $g.SmoothingMode = [Drawing.Drawing2D.SmoothingMode]::None
+        $g.PixelOffsetMode = [Drawing.Drawing2D.PixelOffsetMode]::None
+    }
     $g.FillPath([Drawing.Brushes]::White, $p)
-    $pen = [Drawing.Pen]::new($Ink, [float][Math]::Max(1.0, 1.3 * $u))
-    $pen.LineJoin = [Drawing.Drawing2D.LineJoin]::Round
+    $pen = [Drawing.Pen]::new($Ink, [float][Math]::Max(1.0, 1.2 * $u))
+    $pen.LineJoin = if ($size -lt 24) { [Drawing.Drawing2D.LineJoin]::Miter } else { [Drawing.Drawing2D.LineJoin]::Round }
     $g.DrawPath($pen, $p); $pen.Dispose(); $p.Dispose()
+    $g.SmoothingMode = [Drawing.Drawing2D.SmoothingMode]::AntiAlias
+    $g.PixelOffsetMode = [Drawing.Drawing2D.PixelOffsetMode]::HighQuality
 }
 
 function New-Icon([int]$size, [string]$kind) {
@@ -88,27 +138,14 @@ function New-Icon([int]$size, [string]$kind) {
     $g.Clear([Drawing.Color]::Transparent)
     $u = $size / 32.0
     switch ($kind) {
-        'app' {
-            $bg = New-RoundRect 1 1 30 30 7 $u
-            $br = [Drawing.Drawing2D.LinearGradientBrush]::new([Drawing.RectangleF]::new(0, 0, $size, $size),
-                [Drawing.Color]::FromArgb(255, 48, 56, 68), [Drawing.Color]::FromArgb(255, 19, 23, 29), [float]90)
-            $g.FillPath($br, $bg); $br.Dispose()
-            $pen = [Drawing.Pen]::new([Drawing.Color]::FromArgb(255, 74, 84, 98), [float][Math]::Max(1.0, 0.6 * $u))
-            $g.DrawPath($pen, $bg); $pen.Dispose(); $bg.Dispose()
-            Add-Cap $g 18.5 18.5 10.5 $Green $u $size
-            Add-Arrow $g 8 6 19.5 $u $size
-        }
         'mouse' {
-            Add-Cap $g 19 19 12.5 $Green $u $size
-            Add-Arrow $g 2.5 1.5 24 $u $size
+            # The same pad as controller mode with a big pointer in front of its right half: the pointer
+            # is what tells mouse mode apart at 16 px, the colour only confirms it. The d-pad stays clear.
+            Add-Pad $g $Green $u $size $true
+            Add-Arrow $g 14 8 23 $u $size
         }
-        'controller' {
-            Add-Cap $g 16 16 13 $Blue $u $size
-        }
-        'off' {
-            $pen = [Drawing.Pen]::new($Grey, [float][Math]::Max(1.5, 3.4 * $u))
-            $g.DrawEllipse($pen, (Get-Box 16 16 11.5 $u)); $pen.Dispose()
-        }
+        'controller' { Add-Pad $g $Blue $u $size $true }
+        'off' { Add-Pad $g $Grey $u $size $false }
     }
     $g.Dispose()
     $b
@@ -143,7 +180,7 @@ function Write-Ico([string]$path, [string]$kind, [int[]]$sizes) {
 
 $appSizes = 16, 20, 24, 32, 40, 48, 64, 96, 128, 256
 $traySizes = 16, 20, 24, 32, 40, 48, 64
-Write-Ico (Join-Path $PSScriptRoot 'switch2mouse.ico') 'app' $appSizes
+Write-Ico (Join-Path $PSScriptRoot 'switch2mouse.ico') 'mouse' $appSizes
 Write-Ico (Join-Path $PSScriptRoot 'tray-mouse.ico') 'mouse' $traySizes
 Write-Ico (Join-Path $PSScriptRoot 'tray-controller.ico') 'controller' $traySizes
 Write-Ico (Join-Path $PSScriptRoot 'tray-off.ico') 'off' $traySizes
@@ -157,7 +194,7 @@ $g.Clear([Drawing.Color]::White)
 $g.TextRenderingHint = [Drawing.Text.TextRenderingHint]::AntiAliasGridFit
 $title = [Drawing.Font]::new('Segoe UI', 20, [Drawing.FontStyle]::Bold, [Drawing.GraphicsUnit]::Pixel)
 $small = [Drawing.Font]::new('Segoe UI', 13, [Drawing.FontStyle]::Regular, [Drawing.GraphicsUnit]::Pixel)
-$app = New-Icon 128 'app'
+$app = New-Icon 128 'mouse'
 $g.DrawImage($app, 24, 20, 128, 128); $app.Dispose()
 $g.DrawString('switch2mouse', $title, [Drawing.Brushes]::Black, 172, 52)
 $g.DrawString('Program icon (exe and desktop shortcut)', $small, [Drawing.Brushes]::DimGray, 174, 86)
