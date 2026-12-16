@@ -109,8 +109,7 @@ try {
     $lnk.TargetPath = $exe
     $lnk.WorkingDirectory = $dir
     $lnk.Description = 'Controller as mouse (Capture toggles)'
-    $icon = Join-Path ([Environment]::GetFolderPath('System')) 'joy.cpl'
-    if (Test-Path -LiteralPath $icon) { $lnk.IconLocation = "$icon,0" }
+    $lnk.IconLocation = "$exe,0"
     $lnk.Save()
 
     Start-ScheduledTask -TaskName 'switch2mouse'

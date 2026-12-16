@@ -68,6 +68,11 @@
 #define ID_EDIT  2
 #define ID_AUTOSTART 3
 #define TIMER_INI 1
+
+/* Icons in switch2mouse.rc, drawn by icon/make_icons.ps1. */
+#define IDI_TRAY_MOUSE      2
+#define IDI_TRAY_CONTROLLER 3
+#define IDI_TRAY_OFF        4
 #define TIMER_OSD 2
 
 static const struct { const char *name; int code; } BUTTONS[] = {
@@ -141,6 +146,7 @@ static volatile LONG g_mouse_mode = 1;
 static volatile LONG g_quit = 0;
 static HWND g_wnd;
 static NOTIFYICONDATAW g_nid;
+static HICON g_icon_mouse, g_icon_controller, g_icon_off; /* tray: green, blue, grey */
 static UINT g_taskbar_created;
 
 static wchar_t g_ini[MAX_PATH];
@@ -1107,9 +1113,18 @@ static DWORD WINAPI worker(LPVOID arg)
     return 0;
 }
 
+/* Small icon at the screen's scale (16 px at 100 %, 24 px at 150 % ...); falls back to the generic one. */
+static HICON tray_icon(HINSTANCE inst, int id)
+{
+    HICON i = (HICON)LoadImageW(inst, MAKEINTRESOURCEW(id), IMAGE_ICON,
+                                GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), 0);
+    return i ? i : LoadIconW(NULL, (LPCWSTR)IDI_APPLICATION);
+}
+
 static void tray_update(int add)
 {
     g_nid.uFlags = NIF_ICON | NIF_TIP | NIF_MESSAGE;
+    g_nid.hIcon = !g_connected ? g_icon_off : g_mouse_mode ? g_icon_mouse : g_icon_controller;
     wcscpy(g_nid.szTip, !g_connected ? L"switch2mouse: controller not connected"
                         : g_mouse_mode ? L"switch2mouse: MOUSE mode" : L"switch2mouse: controller mode");
     Shell_NotifyIconW(add ? NIM_ADD : NIM_MODIFY, &g_nid);
@@ -1413,7 +1428,9 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show)
     g_nid.hWnd = g_wnd;
     g_nid.uID = 1;
     g_nid.uCallbackMessage = WM_TRAY;
-    g_nid.hIcon = LoadIconW(NULL, (LPCWSTR)IDI_APPLICATION);
+    g_icon_mouse = tray_icon(inst, IDI_TRAY_MOUSE);
+    g_icon_controller = tray_icon(inst, IDI_TRAY_CONTROLLER);
+    g_icon_off = tray_icon(inst, IDI_TRAY_OFF);
 
     g_sound[1] = make_chirp(660, 990);
     g_sound[0] = make_chirp(990, 660);

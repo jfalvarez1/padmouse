@@ -1,0 +1,6 @@
+// Icons drawn by icon/make_icons.ps1. The numbers match the IDI_ values in switch2mouse.c.
+// The lowest number is the program's own icon (Explorer, desktop shortcut).
+1 ICON "icon/switch2mouse.ico"
+2 ICON "icon/tray-mouse.ico"
+3 ICON "icon/tray-controller.ico"
+4 ICON "icon/tray-off.ico"
