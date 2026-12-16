@@ -1,4 +1,5 @@
-# Removes what install.ps1 added: the scheduled task, the Program Files folder and the desktop shortcut.
+# Removes what install.ps1 added: the scheduled task, the Program Files folder, the desktop shortcut
+# and the Start at sign-in entry.
 $ErrorActionPreference = 'Stop'
 
 $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole(
@@ -25,6 +26,17 @@ try {
     if (Test-Path -LiteralPath $dir) { Remove-Item -LiteralPath $dir -Recurse -Force }
     $lnk = Join-Path ([Environment]::GetFolderPath('Desktop')) 'switch2mouse.lnk'
     if (Test-Path -LiteralPath $lnk) { Remove-Item -LiteralPath $lnk -Force }
+
+    # The signed-in user's Start at sign-in entry (HKEY_USERS: this may run as another administrator).
+    $user = (Get-CimInstance Win32_ComputerSystem).UserName
+    if (-not $user) { $user = [Security.Principal.WindowsIdentity]::GetCurrent().Name }
+    $sid = (New-Object Security.Principal.NTAccount($user)).Translate([Security.Principal.SecurityIdentifier]).Value
+    foreach ($key in 'Run', 'Explorer\StartupApproved\Run') {
+        $path = "Registry::HKEY_USERS\$sid\Software\Microsoft\Windows\CurrentVersion\$key"
+        if (Get-ItemProperty -LiteralPath $path -Name 'switch2mouse' -ErrorAction SilentlyContinue) {
+            Remove-ItemProperty -LiteralPath $path -Name 'switch2mouse'
+        }
+    }
     Write-Host 'switch2mouse removed.'
     exit 0
 }

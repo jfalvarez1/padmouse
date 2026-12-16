@@ -66,6 +66,7 @@
 #define WM_MODE  (WM_APP + 2)
 #define ID_EXIT  1
 #define ID_EDIT  2
+#define ID_AUTOSTART 3
 #define TIMER_INI 1
 #define TIMER_OSD 2
 
@@ -1242,6 +1243,49 @@ static void edit_settings(void)
     }
 }
 
+/* Start at sign-in is a value in the user's Run key, which Windows also lists, with an on/off switch,
+   in Settings > Apps > Startup and in Task Manager's Startup apps. The copy Windows starts at sign-in
+   hands over to the scheduled task (see wWinMain), so it still ends up with administrator rights.
+   The keys are variables so the tests can point them somewhere harmless. */
+static const wchar_t *g_run_key = L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
+static const wchar_t *g_approved_key = L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run";
+#define RUN_VALUE L"switch2mouse"
+
+static int autostart_get(void)
+{
+    BYTE flags[32];
+    DWORD size = sizeof flags;
+
+    if (RegGetValueW(HKEY_CURRENT_USER, g_run_key, RUN_VALUE, RRF_RT_REG_SZ, NULL, NULL, NULL) != ERROR_SUCCESS)
+        return 0;
+    /* Switched off in Settings or Task Manager: Windows keeps the Run value and marks it here
+       with an odd first byte. */
+    if (RegGetValueW(HKEY_CURRENT_USER, g_approved_key, RUN_VALUE, RRF_RT_REG_BINARY, NULL, flags, &size) ==
+            ERROR_SUCCESS && size >= 1 && (flags[0] & 1))
+        return 0;
+    return 1;
+}
+
+static int autostart_set(int on)
+{
+    wchar_t exe[MAX_PATH + 2];
+    DWORD n;
+    LSTATUS r;
+
+    RegDeleteKeyValueW(HKEY_CURRENT_USER, g_approved_key, RUN_VALUE);
+    if (!on) {
+        r = RegDeleteKeyValueW(HKEY_CURRENT_USER, g_run_key, RUN_VALUE);
+        return r == ERROR_SUCCESS || r == ERROR_FILE_NOT_FOUND;
+    }
+    exe[0] = L'"';
+    n = GetModuleFileNameW(NULL, exe + 1, MAX_PATH);
+    if (n == 0 || n >= MAX_PATH)
+        return 0;
+    wcscpy(exe + 1 + n, L"\"");
+    return RegSetKeyValueW(HKEY_CURRENT_USER, g_run_key, RUN_VALUE, REG_SZ, exe,
+                           (DWORD)((wcslen(exe) + 1) * sizeof(wchar_t))) == ERROR_SUCCESS;
+}
+
 static LRESULT CALLBACK wndproc(HWND w, UINT msg, WPARAM wp, LPARAM lp)
 {
     if (msg == WM_TRAY) {
@@ -1252,6 +1296,8 @@ static LRESULT CALLBACK wndproc(HWND w, UINT msg, WPARAM wp, LPARAM lp)
             HMENU m = CreatePopupMenu();
             int cmd;
             AppendMenuW(m, MF_STRING, ID_EDIT, L"Edit settings");
+            AppendMenuW(m, MF_STRING | (autostart_get() ? MF_CHECKED : MF_UNCHECKED), ID_AUTOSTART,
+                        L"Start at sign-in");
             AppendMenuW(m, MF_SEPARATOR, 0, NULL);
             AppendMenuW(m, MF_STRING, ID_EXIT, L"Exit switch2mouse");
             GetCursorPos(&p);
@@ -1260,6 +1306,8 @@ static LRESULT CALLBACK wndproc(HWND w, UINT msg, WPARAM wp, LPARAM lp)
             DestroyMenu(m);
             if (cmd == ID_EDIT)
                 edit_settings();
+            else if (cmd == ID_AUTOSTART && !autostart_set(!autostart_get()))
+                MessageBoxW(w, L"Could not change Start at sign-in.", L"switch2mouse", MB_ICONWARNING);
             else if (cmd == ID_EXIT)
                 PostQuitMessage(0);
         }

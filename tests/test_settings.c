@@ -1,4 +1,5 @@
-/* Tests for switch2mouse.ini parsing and controller report decoding. Build and run with tests\run.cmd. */
+/* Tests for switch2mouse.ini parsing, controller report decoding and the Start at sign-in entry.
+   Build and run with tests\run.cmd. */
 #define wWinMain switch2mouse_wWinMain_unused
 #include "../switch2mouse.c"
 
@@ -218,6 +219,49 @@ static void test_unified_report(void)
     }
 }
 
+/* Start at sign-in, pointed at a throwaway key under HKCU\Software\switch2mouse-test, never at the real
+   Run key. The key is deleted again afterwards. */
+static void test_autostart(void)
+{
+    static const BYTE disabled[12] = {0x03}, enabled[12] = {0x02};
+    wchar_t value[MAX_PATH + 4], exe[MAX_PATH];
+    DWORD size = sizeof value;
+    size_t n;
+    HKEY k;
+
+    g_run_key = L"Software\\switch2mouse-test\\Run";
+    g_approved_key = L"Software\\switch2mouse-test\\StartupApproved";
+    RegDeleteTreeW(HKEY_CURRENT_USER, L"Software\\switch2mouse-test");
+    CHECK(RegCreateKeyExW(HKEY_CURRENT_USER, g_run_key, 0, NULL, 0, KEY_SET_VALUE, NULL, &k, NULL) == ERROR_SUCCESS);
+    RegCloseKey(k);
+
+    CHECK(!autostart_get());
+    CHECK(autostart_set(0) && !autostart_get()); /* turning off when already off is fine */
+    CHECK(autostart_set(1) && autostart_get());
+
+    /* the entry is this exe's path in quotes */
+    GetModuleFileNameW(NULL, exe, MAX_PATH);
+    n = wcslen(exe);
+    CHECK(RegGetValueW(HKEY_CURRENT_USER, g_run_key, RUN_VALUE, RRF_RT_REG_SZ, NULL, value, &size) == ERROR_SUCCESS);
+    CHECK(value[0] == L'"' && !wcsncmp(value + 1, exe, n) && !wcscmp(value + 1 + n, L"\""));
+
+    /* switched off in Windows Settings: the Run value stays and StartupApproved marks it */
+    CHECK(RegSetKeyValueW(HKEY_CURRENT_USER, g_approved_key, RUN_VALUE, REG_BINARY, disabled, sizeof disabled) ==
+          ERROR_SUCCESS);
+    CHECK(!autostart_get());
+    CHECK(RegSetKeyValueW(HKEY_CURRENT_USER, g_approved_key, RUN_VALUE, REG_BINARY, enabled, sizeof enabled) ==
+          ERROR_SUCCESS);
+    CHECK(autostart_get());
+
+    /* ticking it in the tray after Windows switched it off turns it on again */
+    RegSetKeyValueW(HKEY_CURRENT_USER, g_approved_key, RUN_VALUE, REG_BINARY, disabled, sizeof disabled);
+    CHECK(autostart_set(1) && autostart_get());
+
+    CHECK(autostart_set(0) && !autostart_get());
+    CHECK(RegGetValueW(HKEY_CURRENT_USER, g_run_key, RUN_VALUE, RRF_RT_ANY, NULL, NULL, NULL) == ERROR_FILE_NOT_FOUND);
+    RegDeleteTreeW(HKEY_CURRENT_USER, L"Software\\switch2mouse-test");
+}
+
 int main(int argc, char **argv)
 {
     if (argc < 2) {
@@ -232,6 +276,7 @@ int main(int argc, char **argv)
     test_encodings();
     test_overlay_and_sound();
     test_unified_report();
+    test_autostart();
     printf(fails ? "%d check(s) FAILED\n" : "all checks passed\n", fails);
     return fails != 0;
 }

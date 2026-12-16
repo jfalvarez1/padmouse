@@ -1,6 +1,8 @@
 # Installs switch2mouse so it runs with administrator rights without a UAC prompt on every start.
 # Copies switch2mouse.exe to Program Files (only administrators can change files there) and registers
 # a scheduled task named "switch2mouse" that starts it with highest privileges for the current user.
+# -StartAtLogon also adds it to the user's Run key, so it starts at sign-in; the tray menu's
+# "Start at sign-in" (or Settings > Apps > Startup) switches that off and on again later.
 param(
     [switch]$StartAtLogon
 )
@@ -30,6 +32,12 @@ try {
     if ($running) {
         $running | Stop-Process -Force
         $running | ForEach-Object { $_.WaitForExit(5000) | Out-Null }
+    }
+
+    # Earlier versions started at sign-in through a trigger on the scheduled task. Keep that choice.
+    foreach ($name in 'padmouse', 'switch2mouse') {
+        $t = Get-ScheduledTask -TaskName $name -ErrorAction SilentlyContinue
+        if ($t -and @($t.Triggers | Where-Object { $_ }).Count) { $StartAtLogon = [switch]$true }
     }
 
     # Earlier versions were called padmouse. Remove such an install, so two copies do not both move
@@ -81,8 +89,20 @@ try {
                           -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -MultipleInstances IgnoreNew
         Force       = $true
     }
-    if ($StartAtLogon) { $task.Trigger = New-ScheduledTaskTrigger -AtLogOn -User $user }
     Register-ScheduledTask @task | Out-Null
+
+    # Start at sign-in: a value in the signed-in user's Run key. HKEY_USERS, not HKCU, because this
+    # script may be running as a different administrator account.
+    if ($StartAtLogon) {
+        $sid = (New-Object Security.Principal.NTAccount($user)).Translate([Security.Principal.SecurityIdentifier]).Value
+        $runKey = "Registry::HKEY_USERS\$sid\Software\Microsoft\Windows\CurrentVersion\Run"
+        $approvedKey = "Registry::HKEY_USERS\$sid\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"
+        if (-not (Test-Path -LiteralPath $runKey)) { New-Item -Path $runKey -Force | Out-Null }
+        New-ItemProperty -LiteralPath $runKey -Name 'switch2mouse' -Value "`"$exe`"" -PropertyType String -Force | Out-Null
+        if (Get-ItemProperty -LiteralPath $approvedKey -Name 'switch2mouse' -ErrorAction SilentlyContinue) {
+            Remove-ItemProperty -LiteralPath $approvedKey -Name 'switch2mouse'
+        }
+    }
 
     $shell = New-Object -ComObject WScript.Shell
     $lnk = $shell.CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) 'switch2mouse.lnk'))

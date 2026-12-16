@@ -115,7 +115,7 @@ Plug in the controller with a USB cable that carries data. Within a second or tw
   turned off; see [Configuration](#3-configuration).
 - **Tray icon:** switch2mouse shows a small icon in the notification area (you may need to click the `^`
   arrow to see it). Hover over it to see the mode and **left-click** it to toggle the mode.
-  **Right-click** it for **Edit settings** and **Exit switch2mouse**.
+  **Right-click** it for **Edit settings**, **Start at sign-in** and **Exit switch2mouse**.
 - **Unplugging:** you can unplug and replug the controller at any time; switch2mouse wakes it up again
   automatically.
 
@@ -275,21 +275,30 @@ borderless or windowed mode.
 
 ## 4. Start with Windows
 
-Run the installer with the `-StartAtLogon` option: open a terminal in the switch2mouse folder and run
+Right-click the tray icon and click **Start at sign-in**. A check mark means switch2mouse starts by itself
+when you sign in; click it again to turn that off.
+
+Windows lists it too, with an on/off switch, in **Settings → Apps → Startup** and in **Task Manager →
+Startup apps**. All three change the same setting.
+
+You can also turn it on while installing: open a terminal in the switch2mouse folder and run
 
 ```
 install.cmd -StartAtLogon
 ```
 
-switch2mouse then starts by itself when you sign in. Run `install.cmd` without the option to turn this off
-again.
+Running `install.cmd` without the option leaves your choice as it is.
+
+When started at sign-in it still runs with administrator rights, without a prompt: the copy Windows starts
+hands over to the scheduled task (see [How it works](#8-how-it-works)).
 
 ---
 
 ## 5. Uninstall
 
 Double-click **`uninstall.cmd`** and click **Yes** on the permission prompt. It stops switch2mouse and removes
-the scheduled task, `C:\Program Files\switch2mouse\` and the desktop shortcut. Your downloaded source folder
+the scheduled task, `C:\Program Files\switch2mouse\`, the desktop shortcut and the Start at sign-in entry.
+Your downloaded source folder
 is not touched; delete it yourself if you like.
 
 ---
@@ -335,12 +344,14 @@ trusts), so switch2mouse leaves this protection in place.
 ## 7. Security and privacy
 
 - **No network code.** switch2mouse uses only these Windows libraries: `kernel32`, `advapi32` (to check
-  whether it runs as administrator), `user32`, `gdi32` (to draw the status label), `shell32`, `winmm`
+  whether it runs as administrator, and for the Start at sign-in entry), `user32`, `gdi32` (to draw the status label), `shell32`, `winmm`
   (to play the toggle sound), `setupapi`, `hid`, `winusb` and the C runtime. It never connects to the internet or the local network,
   and it never opens a port, so nobody can connect to it.
-- **Nothing is stored or sent.** switch2mouse only reads `switch2mouse.ini`; it writes no files, no logs and no
-  registry settings. The installer creates only the Program Files folder, the scheduled task and the
-  desktop shortcut, and the uninstaller removes all three.
+- **Nothing is stored or sent.** switch2mouse only reads `switch2mouse.ini`; it writes no files and no logs.
+  The only registry setting it writes is its own **Start at sign-in** entry (a value named `switch2mouse`
+  under your user's `Software\Microsoft\Windows\CurrentVersion\Run` key), and only when you click
+  **Start at sign-in**. The installer creates only the Program Files folder, the scheduled task, the
+  desktop shortcut and, with `-StartAtLogon`, that entry; the uninstaller removes all of them.
 - **What administrator mode means.** When installed, switch2mouse runs with administrator rights so it can
   click inside admin windows. To keep that safe:
   - the installed `switch2mouse.exe` lives in `C:\Program Files\switch2mouse\`, which only administrators can
@@ -383,7 +394,8 @@ If no usable input arrives for 1.5 seconds (for example after unplugging, or whe
 switches the controller to a format switch2mouse does not know), switch2mouse starts again from step 1.
 
 When started without administrator rights and the installed task exists, `switch2mouse.exe` asks Windows to
-run the task and then exits, so the shortcut always ends up with the administrator copy.
+run the task and then exits, so the shortcut always ends up with the administrator copy. The same happens
+when Windows starts it at sign-in.
 
 ---
 
